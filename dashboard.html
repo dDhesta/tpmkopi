@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard Operasional - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+    <!-- Slot Header Dinamis -->
+    <div id="tpm-header-slot"></div>
+    <div id="sidebar-overlay"></div>
+
+    <!-- Main Wrapper -->
+    <div class="d-flex" id="wrapper">
+        <!-- Slot Sidebar Dropdown Dinamis -->
+        <aside id="sidebar-wrapper"></aside>
+
+        <!-- Page Content -->
+        <main id="page-content-wrapper" class="w-100">
+            <div class="container-fluid p-3">
+
+                <!-- Baris Judul & Pencarian Global -->
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                            RINGKASAN AKTIVITAS USAHA
+                        </h4>
+                        <small class="text-muted" id="tanggal-hari-ini">Memuat tanggal operasional...</small>
+                    </div>
+                    <div class="d-flex align-items-center" style="gap: 8px;">
+                        <div class="input-group input-group-sm bg-white rounded-pill border px-2 py-1 shadow-sm" style="width: 280px;">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-transparent border-0 text-muted">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                            </div>
+                            <input id="dashboard-search" type="text" class="form-control bg-transparent border-0 shadow-none" placeholder="Cari produk, faktur, pemasok..." onkeyup="filterDashboard()" />
+                        </div>
+                        <button type="button" class="btn btn-sm btn-white bg-white border shadow-sm" onclick="refreshAllDashboard()" title="Muat Ulang Data">
+                            <i class="fas fa-sync-alt text-primary"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel Hasil Pencarian Database -->
+                <div id="search-results-panel" class="card border-0 shadow-sm mb-3 rounded-lg d-none">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="font-weight-bold m-0 text-primary">
+                                <i class="fas fa-search mr-2"></i>Hasil Pencarian Database
+                            </h6>
+                            <button type="button" class="btn btn-sm btn-light text-muted" onclick="resetSearch()">
+                                <i class="fas fa-times mr-1"></i>Tutup
+                            </button>
+                        </div>
+                        <div id="search-results-content" class="row"></div>
+                        <div id="search-pagination" class="d-flex flex-column flex-sm-row justify-content-between align-items-center mt-2 pt-2 border-top d-none"></div>
+                    </div>
+                </div>
+
+                <!-- Baris 1: Grafik Penjualan (Harian/Mingguan/Bulanan) & Status Persediaan -->
+                <div class="row mb-3">
+                    <div class="col-lg-8 mb-3 mb-lg-0">
+                        <div class="card border-0 shadow-sm h-100 rounded-lg">
+                            <div class="card-body p-3 d-flex flex-column">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap:8px;">
+                                    <div>
+                                        <h6 class="font-weight-bold m-0 text-dark">Grafik Tren Omzet Penjualan</h6>
+                                        <small id="chart-subtitle" class="text-muted">7 hari terakhir</small>
+                                    </div>
+                                    <div class="btn-group btn-group-sm" role="group" aria-label="Filter Periode Grafik">
+                                        <button type="button" class="btn btn-primary chart-filter-btn" data-mode="harian" onclick="ubahPeriodeGrafik('harian', this)">Harian</button>
+                                        <button type="button" class="btn btn-outline-primary chart-filter-btn" data-mode="mingguan" onclick="ubahPeriodeGrafik('mingguan', this)">Mingguan</button>
+                                        <button type="button" class="btn btn-outline-primary chart-filter-btn" data-mode="bulanan" onclick="ubahPeriodeGrafik('bulanan', this)">Bulanan</button>
+                                    </div>
+                                </div>
+                                <div id="sales-chart" class="flex-grow-1 w-100 d-flex align-items-end justify-content-around bg-light rounded p-2" style="min-height: 165px;">
+                                    <span class="text-muted small">Memuat grafik penjualan...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm h-100 rounded-lg">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="font-weight-bold m-0 text-dark">Status Persediaan</h6>
+                                    <a href="stok.html" class="text-primary small font-weight-bold">Semua</a>
+                                </div>
+                                <div id="stock-alerts">
+                                    <div class="text-muted small">Memuat status stok...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Baris 2: Riwayat Transaksi Terakhir, Produk Terlaris, & Aktivitas Pembelian -->
+                <div class="row">
+                    <!-- Riwayat Transaksi Terakhir -->
+                    <div class="col-lg-4 mb-3 mb-lg-0">
+                        <div class="card border-0 shadow-sm h-100 rounded-lg">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="font-weight-bold m-0 text-dark">Transaksi Terakhir</h6>
+                                    <a href="tagihan.html#tab-pelanggan" class="text-primary small font-weight-bold">Semua</a>
+                                </div>
+                                <div id="recent-sales" class="list-group list-group-flush">
+                                    <div class="text-muted small py-2">Memuat transaksi...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Produk Terlaris -->
+                    <div class="col-lg-4 mb-3 mb-lg-0">
+                        <div class="card border-0 shadow-sm h-100 rounded-lg">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="font-weight-bold m-0 text-dark">Produk Terlaris</h6>
+                                    <a href="terlaris.html" class="text-primary small font-weight-bold">Semua</a>
+                                </div>
+                                <div id="produk-terlaris">
+                                    <div class="text-muted small py-2">Memuat produk terlaris...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aktivitas Pembelian Terbaru -->
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm h-100 rounded-lg">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="font-weight-bold m-0 text-dark">Pembelian Terbaru</h6>
+                                    <a href="belanja.html" class="text-primary small font-weight-bold">Semua</a>
+                                </div>
+                                <div id="rekap-belanja" class="list-group list-group-flush">
+                                    <div class="text-muted small py-2">Memuat aktivitas belanja...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+    let searchTimeout = null;
+    let searchResultsAll = [];
+    let searchCurrentPage = 1;
+    const SEARCH_ITEMS_PER_PAGE = 6;
+    let currentChartMode = 'harian';
+
+    function parseTanggalLokal(dateStr) {
+        if (!dateStr) return new Date();
+        const cleanDate = String(dateStr).split('T')[0];
+        const parts = cleanDate.split('-');
+        if (parts.length === 3) {
+            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        }
+        return new Date(dateStr);
+    }
+
+    // 1. Muat Riwayat Transaksi Terakhir
+    async function loadPenjualanTerakhir() {
+        const recentContainer = document.getElementById('recent-sales');
+        const { data, error } = await tpmSupabase
+            .from('penjualan')
+            .select('id, nomor_transaksi, nama_pelanggan, tanggal, total, omzet, metode_pembayaran, status')
+            .order('tanggal', { ascending: false })
+            .limit(4);
+
+        if (error) {
+            recentContainer.innerHTML = `<div class="text-danger small">${error.message}</div>`;
+            return;
+        }
+        if (!data || !data.length) {
+            recentContainer.innerHTML = `<div class="text-muted small py-2">Belum ada transaksi penjualan.</div>`;
+            return;
+        }
+
+        recentContainer.innerHTML = data.map(trx => {
+            const isLunas = trx.status === 'selesai';
+            const badgeClass = isLunas ? 'badge-success' : 'badge-warning';
+            const badgeText = isLunas ? 'Lunas' : 'Pending';
+            return `
+                <div class="list-group-item px-0 py-1 d-flex justify-content-between align-items-center border-bottom">
+                    <div class="text-truncate mr-2">
+                        <div class="font-weight-bold text-dark small text-truncate">${trx.nomor_transaksi || '#' + trx.id} · ${trx.nama_pelanggan || 'Umum'}</div>
+                        <small class="text-muted">${formatTgl(trx.tanggal)} · <span class="text-uppercase">${trx.metode_pembayaran || 'cash'}</span></small>
+                    </div>
+                    <div class="text-right text-nowrap">
+                        <div class="font-weight-bold text-primary small">${formatRp(trx.total)}</div>
+                        <span class="badge badge-pill ${badgeClass}">${badgeText}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // 2. Muat Ringkasan Stok Barang
+    async function loadRingkasanStok() {
+        const container = document.getElementById('stock-alerts');
+        const { data, error } = await tpmSupabase
+            .from('barang')
+            .select('stok, stok_minimum, aktif');
+
+        if (error) {
+            container.innerHTML = `<div class="text-danger small">Gagal memuat stok: ${error.message}</div>`;
+            return;
+        }
+
+        let inactive = 0, habis = 0, menipis = 0, aman = 0;
+        (data || []).forEach(item => {
+            if (item.aktif === false) inactive++;
+            else if (Number(item.stok) <= 0) habis++;
+            else if (Number(item.stok) <= Number(item.stok_minimum)) menipis++;
+            else aman++;
+        });
+
+        container.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center py-3 px-3 mb-2 rounded" style="background:#dcfce7; color:#166534;">
+                <span class="font-weight-bold medium"><i class="fas fa-check-circle mr-5"></i>Stok Aman</span>
+                <span class="badge badge-pill badge-success px-2 py-2">${aman} produk</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-3 px-3 mb-2 rounded" style="background:#fef9c3; color:#854d0e;">
+                <span class="font-weight-bold medium"><i class="fas fa-exclamation-triangle mr-5"></i>Stok Menipis</span>
+                <span class="badge badge-pill badge-warning px-2 py-2">${menipis} produk</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-3 px-3 mb-2 rounded" style="background:#fee2e2; color:#991b1b;">
+                <span class="font-weight-bold medium"><i class="fas fa-box-open mr-5"></i>Stok Habis</span>
+                <span class="badge badge-pill badge-danger px-2 py-2">${habis} produk</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-3 px-3 mb-2 rounded" style="background:#e2e8f0; color:#334155;">
+                <span class="font-weight-bold medium"><i class="fas fa-ban mr-5"></i>Tidak Aktif</span>
+                <span class="badge badge-pill badge-secondary px-2 py-2">${inactive} produk</span>
+            </div>`;
+    }
+
+    // 3. Grafik Penjualan (Harian / Mingguan / Bulanan) - Menggunakan Omzet Bersih
+    function ubahPeriodeGrafik(mode, btnEl) {
+        currentChartMode = mode;
+        document.querySelectorAll('.chart-filter-btn').forEach(btn => {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-outline-primary');
+        });
+        btnEl.classList.remove('btn-outline-primary');
+        btnEl.classList.add('btn-primary');
+        loadGrafikPenjualan(mode);
+    }
+
+    async function loadGrafikPenjualan(mode = 'harian') {
+        const container = document.getElementById('sales-chart');
+        const subtitle = document.getElementById('chart-subtitle');
+        container.innerHTML = `<span class="text-muted small"><i class="fas fa-spinner fa-spin mr-1"></i>Memuat grafik ${mode}...</span>`;
+
+        const limitRows = mode === 'harian' ? 7 : mode === 'mingguan' ? 42 : 180;
+        const { data, error } = await tpmSupabase
+            .from('penjualan_harian')
+            .select('*')
+            .order('tanggal', { ascending: false })
+            .limit(limitRows);
+
+        if (error) {
+            container.innerHTML = `<span class="text-danger small">Gagal memuat grafik: ${error.message}</span>`;
+            return;
+        }
+        if (!data || !data.length) {
+            container.innerHTML = `<span class="text-muted small">Belum ada data penjualan.</span>`;
+            return;
+        }
+
+        const sorted = data.slice().sort((a, b) => parseTanggalLokal(a.tanggal) - parseTanggalLokal(b.tanggal));
+        let bars = [];
+
+        if (mode === 'harian') {
+            subtitle.textContent = '7 hari transaksi terakhir';
+            const namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+            bars = sorted.slice(-7).map(r => {
+                const tgl = parseTanggalLokal(r.tanggal);
+                return {
+                    labelTop: namaHari[tgl.getDay()],
+                    labelBottom: `${tgl.getDate()}/${tgl.getMonth() + 1}`,
+                    nilai: Number(r.total_omzet ?? r.total_penjualan ?? r.total ?? 0)
+                };
+            });
+        } else if (mode === 'mingguan') {
+            subtitle.textContent = 'Agregasi per minggu (6 minggu terakhir)';
+            const weekMap = new Map();
+            sorted.forEach(r => {
+                const d = parseTanggalLokal(r.tanggal);
+                const day = d.getDay();
+                const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+                const monday = new Date(d.getFullYear(), d.getMonth(), diff);
+                const key = `${monday.getDate()}/${monday.getMonth() + 1}`;
+                const val = Number(r.total_omzet ?? r.total_penjualan ?? r.total ?? 0);
+                weekMap.set(key, (weekMap.get(key) || 0) + val);
+            });
+            bars = Array.from(weekMap.entries()).slice(-6).map(([k, v]) => ({
+                labelTop: 'Mgg',
+                labelBottom: k,
+                nilai: v
+            }));
+        } else {
+            subtitle.textContent = 'Agregasi bulanan (6 bulan terakhir)';
+            const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const monthMap = new Map();
+            sorted.forEach(r => {
+                const d = parseTanggalLokal(r.tanggal);
+                const key = `${namaBulan[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
+                const val = Number(r.total_omzet ?? r.total_penjualan ?? r.total ?? 0);
+                monthMap.set(key, (monthMap.get(key) || 0) + val);
+            });
+            bars = Array.from(monthMap.entries()).slice(-6).map(([k, v]) => {
+                const [bln, thn] = k.split(' ');
+                return { labelTop: bln, labelBottom: `'${thn}`, nilai: v };
+            });
+        }
+
+        const maxVal = Math.max(...bars.map(b => b.nilai), 1);
+        container.innerHTML = bars.map(b => {
+            const tinggi = Math.max(Math.round((b.nilai / maxVal) * 105), 6);
+            return `
+                <div class="d-flex flex-column align-items-center mx-1" style="flex:1;">
+                    <small class="text-muted mb-1 font-weight-bold" style="font-size:10px;">${formatRp(b.nilai)}</small>
+                    <div class="w-100 rounded-top" style="height:${tinggi}px; background: linear-gradient(180deg, #007bff 0%, #0056b3 100%); max-width:48px;"></div>
+                    <small class="font-weight-bold text-dark mt-1" style="font-size:11px;">${b.labelTop}</small>
+                    <small class="text-muted" style="font-size:10px;">${b.labelBottom}</small>
+                </div>`;
+        }).join('');
+    }
+
+    // 4. Muat Produk Terlaris (Top 4)
+    async function loadDashboardTerlaris() {
+        const container = document.getElementById('produk-terlaris');
+        const { data, error } = await tpmSupabase
+            .from('produk_terlaris')
+            .select('*')
+            .limit(5);
+
+        if (error) {
+            container.innerHTML = `<div class="text-danger small">${error.message}</div>`;
+            return;
+        }
+        if (!data || !data.length) {
+            container.innerHTML = `<div class="text-muted small py-2">Belum ada data produk terlaris.</div>`;
+            return;
+        }
+
+        container.innerHTML = data.map((item, idx) => `
+            <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                <div class="d-flex align-items-center text-truncate mr-2">
+                    <span class="badge ${idx === 0 ? 'badge-primary' : 'badge-light border'} mr-2 px-2 py-1">#${idx + 1}</span>
+                    <span class="font-weight-bold text-dark small text-truncate">${item.nama_barang}</span>
+                </div>
+                <span class="badge badge-pill badge-info">${item.total_terjual ?? item.jumlah_terjual ?? 0} terjual</span>
+            </div>
+        `).join('');
+    }
+
+    // 5. Muat Aktivitas Pembelian Terbaru
+    async function loadDashboardBelanja() {
+        const container = document.getElementById('rekap-belanja');
+        const { data, error } = await tpmSupabase
+            .from('belanja')
+            .select('id, tanggal, nama_pemasok, total, status')
+            .order('tanggal', { ascending: false })
+            .limit(4);
+
+        if (error) {
+            container.innerHTML = `<div class="text-danger small">${error.message}</div>`;
+            return;
+        }
+        if (!data || !data.length) {
+            container.innerHTML = `<div class="text-muted small py-2">Belum ada aktivitas belanja.</div>`;
+            return;
+        }
+
+        container.innerHTML = data.map(item => `
+            <div class="list-group-item px-0 py-1 d-flex justify-content-between align-items-center border-bottom">
+                <div>
+                    <div class="font-weight-bold text-dark small">${item.nama_pemasok || 'Pemasok Umum'}</div>
+                    <small class="text-muted">Belanja #${item.id} · ${formatTgl(item.tanggal)}</small>
+                </div>
+                <div class="text-right">
+                    <div class="font-weight-bold text-dark small">${formatRp(item.total)}</div>
+                    <span class="badge badge-pill badge-${item.status}">${item.status === 'belum_lunas' ? 'Belum Lunas' : 'Lunas'}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 6. Pencarian Global Database
+    function filterDashboard() {
+        clearTimeout(searchTimeout);
+        const q = document.getElementById('dashboard-search').value.trim();
+        const panel = document.getElementById('search-results-panel');
+        const content = document.getElementById('search-results-content');
+        const pagination = document.getElementById('search-pagination');
+
+        if (!q) {
+            panel.classList.add('d-none');
+            pagination.classList.add('d-none');
+            searchResultsAll = [];
+            return;
+        }
+
+        panel.classList.remove('d-none');
+        pagination.classList.add('d-none');
+        content.innerHTML = `<div class="col-12 text-muted small"><i class="fas fa-spinner fa-spin mr-2"></i>Mencari "${q}"...</div>`;
+
+        searchTimeout = setTimeout(async () => {
+            try {
+                const [resBarang, resBelanja, resPenjualan] = await Promise.all([
+                    tpmSupabase.from('barang').select('*').ilike('nama_barang', `%${q}%`).order('nama_barang'),
+                    tpmSupabase.from('belanja').select('*').ilike('nama_pemasok', `%${q}%`).order('tanggal', { ascending: false }),
+                    tpmSupabase.from('penjualan').select('*').or(`nomor_transaksi.ilike.%${q}%,nama_pelanggan.ilike.%${q}%`).order('tanggal', { ascending: false })
+                ]);
+
+                const listBarang = (resBarang.data || []).map(b => ({ tipe: 'barang', data: b }));
+                const listBelanja = (resBelanja.data || []).map(bl => ({ tipe: 'belanja', data: bl }));
+                const listPenjualan = (resPenjualan.data || []).map(pj => ({ tipe: 'penjualan', data: pj }));
+
+                searchResultsAll = [...listBarang, ...listPenjualan, ...listBelanja];
+                searchCurrentPage = 1;
+
+                if (!searchResultsAll.length) {
+                    content.innerHTML = `<div class="col-12 text-muted small">Tidak ditemukan hasil untuk <strong>"${q}"</strong>.</div>`;
+                    return;
+                }
+                renderSearchPage(1);
+            } catch (err) {
+                content.innerHTML = `<div class="col-12 text-danger small">Gagal mencari data: ${err.message}</div>`;
+            }
+        }, 300);
+    }
+
+    function renderSearchPage(page) {
+        const content = document.getElementById('search-results-content');
+        const pagination = document.getElementById('search-pagination');
+        const totalItems = searchResultsAll.length;
+        const totalPages = Math.ceil(totalItems / SEARCH_ITEMS_PER_PAGE);
+        searchCurrentPage = Math.min(Math.max(page, 1), totalPages);
+
+        const startIdx = (searchCurrentPage - 1) * SEARCH_ITEMS_PER_PAGE;
+        const pageItems = searchResultsAll.slice(startIdx, startIdx + SEARCH_ITEMS_PER_PAGE);
+
+        content.innerHTML = pageItems.map(entry => {
+            if (entry.tipe === 'barang') {
+                const b = entry.data;
+                let badge = `<span class="badge badge-success">Stok: ${b.stok}</span>`;
+                if (b.aktif === false) badge = `<span class="badge badge-secondary">Nonaktif</span>`;
+                else if (Number(b.stok) <= 0) badge = `<span class="badge badge-danger">Habis</span>`;
+                else if (Number(b.stok) <= Number(b.stok_minimum)) badge = `<span class="badge badge-warning">Menipis (${b.stok})</span>`;
+
+                return `
+                    <div class="col-md-4 col-sm-6 mb-2">
+                        <div class="p-2 border rounded bg-light d-flex justify-content-between align-items-center h-100">
+                            <div class="text-truncate mr-2">
+                                <span class="badge badge-info mb-1">Produk</span>
+                                <div class="font-weight-bold text-dark small text-truncate">${b.nama_barang}</div>
+                                <small class="text-muted">${formatRp(b.harga_jual ?? 0)} / ${b.satuan || 'pcs'}</small>
+                            </div>
+                            ${badge}
+                        </div>
+                    </div>`;
+            } else if (entry.tipe === 'penjualan') {
+                const pj = entry.data;
+                return `
+                    <div class="col-md-4 col-sm-6 mb-2">
+                        <div class="p-2 border rounded bg-light d-flex justify-content-between align-items-center h-100">
+                            <div class="text-truncate mr-2">
+                                <span class="badge badge-success mb-1">Penjualan</span>
+                                <div class="font-weight-bold text-dark small text-truncate">${pj.nomor_transaksi} (${pj.nama_pelanggan || 'Umum'})</div>
+                                <small class="text-muted">${formatTgl(pj.tanggal)}</small>
+                            </div>
+                            <div class="font-weight-bold text-primary small">${formatRp(pj.total)}</div>
+                        </div>
+                    </div>`;
+            } else {
+                const bl = entry.data;
+                return `
+                    <div class="col-md-4 col-sm-6 mb-2">
+                        <div class="p-2 border rounded bg-light d-flex justify-content-between align-items-center h-100">
+                            <div class="text-truncate mr-2">
+                                <span class="badge badge-primary mb-1">Belanja</span>
+                                <div class="font-weight-bold text-dark small text-truncate">${bl.nama_pemasok || 'Pemasok Umum'}</div>
+                                <small class="text-muted">#${bl.id} · ${formatTgl(bl.tanggal)}</small>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-weight-bold text-dark small">${formatRp(bl.total)}</div>
+                                <span class="badge badge-${bl.status}">${bl.status}</span>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        }).join('');
+
+        pagination.classList.remove('d-none');
+        pagination.innerHTML = `
+            <small class="text-muted">Menampilkan ${startIdx + 1}–${Math.min(startIdx + SEARCH_ITEMS_PER_PAGE, totalItems)} dari ${totalItems} hasil</small>
+            <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-secondary" ${searchCurrentPage === 1 ? 'disabled' : ''} onclick="renderSearchPage(${searchCurrentPage - 1})">&laquo; </button>
+                <button class="btn btn-outline-secondary" ${searchCurrentPage === totalPages ? 'disabled' : ''} onclick="renderSearchPage(${searchCurrentPage + 1})"> &raquo;</button>
+            </div>`;
+    }
+
+    function resetSearch() {
+        document.getElementById('dashboard-search').value = '';
+        document.getElementById('search-results-panel').classList.add('d-none');
+        searchResultsAll = [];
+    }
+
+    function refreshAllDashboard() {
+        loadPenjualanTerakhir();
+        loadRingkasanStok();
+        loadGrafikPenjualan(currentChartMode);
+        loadDashboardTerlaris();
+        loadDashboardBelanja();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const opsiTgl = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('tanggal-hari-ini').textContent = new Date().toLocaleDateString('id-ID', opsiTgl);
+        refreshAllDashboard();
+    });
+    </script>
+</body>
+</html>

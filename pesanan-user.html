@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pesan Online - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+    <style>
+        body.customer-order-page {
+            background-color: #f4f6f8;
+            color: #000000;
+            padding-top: 76px;
+        }
+        .tpm-header-user {
+            height: 68px;
+            background-color: var(--blue);
+            color: #ffffff;
+            z-index: 1030;
+        }
+        .tpm-brand-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.25rem;
+            letter-spacing: 0.4px;
+            line-height: 1.25;
+        }
+        .tpm-brand-subtitle {
+            font-size: 0.75rem;
+            opacity: 0.9;
+        }
+        .qris-img {
+            max-width: 240px;
+            width: 100%;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 8px;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body class="customer-order-page">
+
+    <!-- Header Pelanggan -->
+    <header class="tpm-header tpm-header-user fixed-top d-flex align-items-center justify-content-between px-3 shadow-sm">
+        <div class="d-flex align-items-center">
+            <a href="pesanan-user.html" class="d-flex align-items-center text-decoration-none">
+                <img src="assets/img/tpmfinal1.webp" alt="Logo TPMKopi" class="rounded-circle p-1 mr-2" style="height: 50px; width: 50px; object-fit: cover;" />
+                <div>
+                    <div class="tpm-brand-title text-white font-weight-bold">TERAS PUTRO MAPAN</div>
+                    <div class="tpm-brand-subtitle text-white d-none d-sm-block">Pemesanan Online · Desa Sekebrok</div>
+                </div>
+            </a>
+        </div>
+        <div class="d-flex align-items-center">
+            <button id="btn-profil" type="button" class="btn btn-light btn-sm font-weight-bold text-primary shadow-sm" data-toggle="modal" data-target="#modalProfil" onclick="bukaModalProfil()" title="Profil Akun">
+                <i class="fas fa-user-circle mr-1"></i> <span id="header-username-label">Profil</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="w-100">
+        <div class="container-fluid p-3 p-md-4">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                        BUAT PESANAN ONLINE
+                    </h4>
+                    <small class="text-muted">Klik produk untuk menambahkan ke keranjang pesanan</small>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Kolom Katalog Produk (Sama seperti kasir.html) -->
+                <div class="col-lg-7 col-xl-7 mb-4">
+                    <div class="card border-0 shadow-sm rounded-lg">
+                        <div class="card-body">
+                            <!-- Pencarian & Filter Kategori -->
+                            <div class="row align-items-center mb-3">
+                                <div class="col-md-6 mb-2 mb-md-0">
+                                    <div class="input-group input-group-sm">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                                        </div>
+                                        <input type="text" id="kasir-search" class="form-control border-left-0" placeholder="Cari nama produk..." oninput="resetPageAndRender()" />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="btn-group btn-group-sm w-100" role="group" id="filter-kat-group">
+                                        <button type="button" class="btn btn-primary active" data-kat="all" onclick="pilihFilterKategori('all', this)">Semua</button>
+                                        <button type="button" class="btn btn-outline-primary" data-kat="minum" onclick="pilihFilterKategori('minum', this)">Minum</button>
+                                        <button type="button" class="btn btn-outline-primary" data-kat="makan" onclick="pilihFilterKategori('makan', this)">Makan</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Grid Katalog Produk (Max 15 per halaman) -->
+                            <div id="katalog-produk" class="row">
+                                <div class="col-12 text-center text-muted py-4">Memuat daftar menu...</div>
+                            </div>
+
+                            <!-- Pagination -->
+                            <div class="d-flex flex-wrap justify-content-between align-items-center border-top pt-3 mt-2">
+                                <small id="pagination-info" class="text-muted">Menampilkan 0 produk</small>
+                                <nav aria-label="Navigasi halaman produk">
+                                    <ul id="katalog-pagination" class="pagination pagination-sm mb-0"></ul>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Keranjang Pesanan (Sama seperti kasir.html, QRIS Only) -->
+                <div class="col-lg-5 col-xl-5">
+                    <div class="card border-0 shadow-sm rounded-lg kasir-cart-panel">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <span class="font-weight-bold"><i class="fas fa-shopping-basket mr-2"></i>Keranjang Pesanan</span>
+                            <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" onclick="kosongkanKeranjang()">Batal</button>
+                        </div>
+                        <div class="card-body">
+
+                            <!-- Informasi Pemesan -->
+                            <div class="bg-light p-2 rounded border mb-3">
+                                <div class="form-row align-items-end">
+                                    <div class="col-4">
+                                        <label class="small font-weight-bold text-muted mb-0">Kode Pesanan</label>
+                                        <input type="text" id="input-kode-pesanan" class="form-control form-control-sm font-weight-bold bg-white" readonly />
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="small font-weight-bold text-muted mb-0">Nama Pelanggan <span class="text-danger">*</span></label>
+                                        <input type="text" id="input-nama-pelanggan" class="form-control form-control-sm" placeholder="Masukkan nama..." />
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="small font-weight-bold text-muted mb-0">Metode Bayar</label>
+                                        <input type="text" class="form-control form-control-sm bg-white font-weight-bold" value="QRIS" readonly />
+                                    </div>
+                                    <div class="col-2 text-center">
+                                        <label class="small font-weight-bold text-muted mb-0 d-block" for="check-bungkus">Bungkus</label>
+                                        <div class="d-flex justify-content-center align-items-center" style="height: 31px;">
+                                            <input type="checkbox" id="check-bungkus" style="width: 18px; height: 18px; cursor: pointer;" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Header Kolom Keranjang -->
+                            <div class="d-flex justify-content-between text-muted small font-weight-bold border-bottom pb-1 mb-1 px-1">
+                                <span>Menu / Layanan</span>
+                                <span>Qty & Subtotal</span>
+                            </div>
+
+                            <!-- Daftar Item Keranjang -->
+                            <div id="keranjang-list" class="kasir-cart-list mb-3" style="max-height: 260px; overflow-y: auto;">
+                                <div class="text-center text-muted small py-4">Belum ada item dipilih.</div>
+                            </div>
+
+                            <!-- Ringkasan & Tombol Bayar QRIS -->
+                            <div class="border-top pt-2">
+                                <div class="d-flex justify-content-between mb-1 small">
+                                    <span class="text-muted">Total Item</span>
+                                    <strong id="cart-total-qty">0</strong>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="h6 mb-0 font-weight-bold">TOTAL TAGIHAN</span>
+                                    <span id="cart-grand-total" class="h4 mb-0 font-weight-bold text-primary">Rp 0</span>
+                                </div>
+                                <button type="button" id="btn-proses-bayar" class="btn btn-primary btn-block font-weight-bold py-2 shadow-sm" onclick="buatPesananQRIS()">
+                                    <i class="fas fa-qrcode mr-1"></i> Pesan & Bayar QRIS
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- MODAL PILIHAN VARIAN MINUMAN -->
+    <div class="modal fade" id="modalVarianMinuman" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+            <div class="modal-content">
+                <div class="modal-header py-2 bg-light">
+                    <div>
+                        <h6 class="modal-title font-weight-bold mb-0" id="varian-nama-produk">Nama Produk</h6>
+                        <small class="text-muted" id="varian-harga-preview">Harga: Rp 0</small>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body py-2">
+                    <div class="mb-3">
+                        <div class="font-weight-bold small text-uppercase text-muted mb-1">Pilih Penyajian</div>
+                        <label class="varian-option-row">
+                            <span>Eceran</span>
+                            <input type="radio" name="varian_penyajian" value="Eceran" onchange="handlePenyajianChange()" />
+                        </label>
+                        <label class="varian-option-row">
+                            <span>Es</span>
+                            <input type="radio" name="varian_penyajian" value="Es" checked onchange="handlePenyajianChange()" />
+                        </label>
+                        <label class="varian-option-row">
+                            <span>Panas</span>
+                            <input type="radio" name="varian_penyajian" value="Panas" onchange="handlePenyajianChange()" />
+                        </label>
+                    </div>
+
+                    <div id="group-varian-ukuran">
+                        <div class="font-weight-bold small text-uppercase text-muted mb-1">Ukuran</div>
+                        <label class="varian-option-row" id="row-gelas-kecil">
+                            <span>Gelas kecil</span>
+                            <input type="radio" name="varian_ukuran" value="Gelas kecil" onchange="updateHargaVarianModal()" />
+                        </label>
+                        <label class="varian-option-row" id="row-gelas-besar">
+                            <span>Gelas besar</span>
+                            <input type="radio" name="varian_ukuran" value="Gelas besar" checked onchange="updateHargaVarianModal()" />
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary btn-sm font-weight-bold" onclick="konfirmasiVarianMinuman()">
+                        <i class="fas fa-plus mr-1"></i> Tambah (<span id="btn-varian-harga">Rp 0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIHAN VARIAN MI (MI GELAS / SO YUMIE / POP MIE) -->
+    <div class="modal fade" id="modalVarianMie" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+            <div class="modal-content">
+                <div class="modal-header py-2 bg-light">
+                    <div>
+                        <h6 class="modal-title font-weight-bold mb-0" id="mie-nama-produk">Nama Mi</h6>
+                        <small class="text-muted" id="mie-harga-preview">Harga: Rp 0</small>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body py-2">
+                    <div class="mb-2">
+                        <div class="font-weight-bold small text-uppercase text-muted mb-1">Pilih Penyajian</div>
+                        <label class="varian-option-row">
+                            <span>Eceran</span>
+                            <input type="radio" name="mie_penyajian" value="Eceran" onchange="updateHargaVarianMieModal()" />
+                        </label>
+                        <label class="varian-option-row">
+                            <span>Diseduh</span>
+                            <input type="radio" name="mie_penyajian" value="Diseduh" checked onchange="updateHargaVarianMieModal()" />
+                        </label>
+                    </div>
+                    <div id="mie-promo-info" class="alert alert-info py-1 px-2 small mb-0" style="display:none;">
+                        <i class="fas fa-tags mr-1"></i> Promo Diseduh: <strong>Rp 2.000/pcs</strong>, beli <strong>3 pcs = Rp 5.000</strong>!
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary btn-sm font-weight-bold" onclick="konfirmasiVarianMie()">
+                        <i class="fas fa-plus mr-1"></i> Tambah (<span id="btn-mie-harga">Rp 0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIHAN VARIAN MI NDESO -->
+    <div class="modal fade" id="modalVarianMiNdeso" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+            <div class="modal-content">
+                <div class="modal-header py-2 bg-light">
+                    <div>
+                        <h6 class="modal-title font-weight-bold mb-0" id="mindeso-nama-produk">Mi Ndeso</h6>
+                        <small class="text-muted" id="mindeso-harga-preview">Biasa: Rp 10.000</small>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body py-2">
+                    <div class="mb-2">
+                        <div class="font-weight-bold small text-uppercase text-muted mb-1">Porsi Dasar</div>
+                        <div class="p-2 rounded bg-light border small d-flex justify-content-between align-items-center">
+                            <span class="font-weight-bold text-dark">Mie Ndeso Biasa</span>
+                            <span class="font-weight-bold text-primary" id="mindeso-harga-dasar">Rp 10.000</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-weight-bold small text-uppercase text-muted mb-1">Tambahan (Opsional)</div>
+                        <label class="varian-option-row">
+                            <span>Extra Mie <small class="text-success font-weight-bold">(+Rp 4.000)</small></span>
+                            <input type="checkbox" id="mindeso-extra-mie" onchange="updateHargaMiNdesoModal()" />
+                        </label>
+                        <label class="varian-option-row">
+                            <span>Extra Telur <small class="text-success font-weight-bold">(+Rp 4.000)</small></span>
+                            <input type="checkbox" id="mindeso-extra-telur" onchange="updateHargaMiNdesoModal()" />
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary btn-sm font-weight-bold" onclick="konfirmasiVarianMiNdeso()">
+                        <i class="fas fa-plus mr-1"></i> Tambah (<span id="btn-mindeso-harga">Rp 10.000</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TOP-UP -->
+    <div class="modal fade" id="modalTopup" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+            <form class="modal-content" onsubmit="konfirmasiTambahTopup(event)">
+                <div class="modal-header py-2 bg-primary text-white">
+                    <h6 class="modal-title font-weight-bold mb-0"><i class="fas fa-wallet mr-1"></i> Pesanan Top-Up</h6>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Keterangan</label>
+                        <input type="text" id="topup-jenis" class="form-control form-control-sm" placeholder="Cth: DANA / GoPay / Pulsa / Token" required />
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Nominal Top-Up (Rp)</label>
+                        <input type="number" id="topup-nominal" class="form-control form-control-sm font-weight-bold" placeholder="Cth: 10000" min="1000" step="500" oninput="updatePreviewTopup()" required />
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Biaya Admin</label>
+                        <select id="topup-admin" class="form-control form-control-sm font-weight-bold" onchange="updatePreviewTopup()">
+                            <option value="2000" selected>Rp 2.000</option>
+                            <option value="3000">Rp 3.000</option>
+                            <option value="4000">Rp 4.000</option>
+                            <option value="5000">Rp 5.000</option>
+                        </select>
+                    </div>
+                    <div class="p-2 rounded bg-light border small">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Nominal Top-Up:</span>
+                            <strong id="preview-topup-pokok">Rp 0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between text-success">
+                            <span>Biaya Admin:</span>
+                            <strong id="preview-topup-admin">Rp 2.000</strong>
+                        </div>
+                        <hr class="my-1" />
+                        <div class="d-flex justify-content-between font-weight-bold text-primary">
+                            <span>Total Bayar Pelanggan:</span>
+                            <span id="preview-topup-total">Rp 2.000</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success btn-sm font-weight-bold">
+                        <i class="fas fa-plus mr-1"></i> Masukkan Keranjang
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL PEMBAYARAN QRIS -->
+    <div class="modal fade" id="modalQRIS" data-backdrop="static" data-keyboard="false" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title font-weight-bold mb-0">
+                        <i class="fas fa-qrcode mr-2"></i>Pembayaran QRIS
+                    </h5>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="small text-muted mb-1">Kode Pesanan: <b id="qrisKodePesanan">-</b></div>
+                    <div class="font-weight-bold text-primary mb-2" style="font-size: 1.35rem;">
+                        Total: <span id="qrisTotal">Rp 0</span>
+                    </div>
+                    <p class="small text-muted mb-2">
+                        Scan QRIS di bawah ini menggunakan GoPay, DANA, OVO, ShopeePay, atau Mobile Banking.
+                    </p>
+
+                    <img src="assets/img/qris.webp" alt="QRIS Teras Putro Mapan" class="qris-img mb-3" />
+
+                    <!-- KOLOM UPLOAD BUKTI TRANSFER -->
+                    <div class="text-left border rounded p-2 bg-light mb-3">
+                        <label for="inputBuktiTransfer" class="small font-weight-bold text-dark mb-1 d-block">
+                            <i class="fas fa-receipt mr-1 text-primary"></i> Upload Bukti Transfer <span class="text-danger">*</span>
+                        </label>
+                        <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="inputBuktiTransfer" accept="image/*" onchange="handlePilihBuktiTransfer(event)" />
+                            <label class="custom-file-label small text-truncate" for="inputBuktiTransfer" id="labelBuktiTransfer">Pilih screenshot bukti transfer...</label>
+                        </div>
+                        <div id="previewBuktiWrapper" class="mt-2 text-center" style="display: none;">
+                            <img id="previewBuktiImg" src="" alt="Preview Bukti Transfer" class="img-fluid rounded border shadow-sm" style="max-height: 150px; object-fit: contain;" />
+                            <div class="mt-1">
+                                <button type="button" class="btn btn-link btn-sm text-danger p-0" onclick="hapusBuktiTransfer()">
+                                    <i class="fas fa-times-circle mr-1"></i>Ganti gambar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STATUS OTOMATIS -->
+                    <div id="qrisStatusBox" class="alert alert-warning py-2 small mb-3">
+                        Status: <b>Menunggu Pembayaran & Bukti Transfer</b>
+                    </div>
+
+                    <button type="button" class="btn btn-success btn-block font-weight-bold py-2" id="btnSudahBayar" onclick="konfirmasiSudahBayar()" disabled>
+                        <i class="fas fa-check-circle mr-1"></i> Kirim Bukti Sudah Bayar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PROFIL PENGGUNA -->
+    <div class="modal fade" id="modalProfil" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+            <form class="modal-content" onsubmit="simpanProfilUser(event)">
+                <div class="modal-header py-2 bg-primary text-white">
+                    <h6 class="modal-title font-weight-bold mb-0"><i class="fas fa-user-edit mr-1"></i> Profil Akun</h6>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Username</label>
+                        <input type="text" id="profil-username" class="form-control form-control-sm" placeholder="Username..." required />
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Email</label>
+                        <input type="email" id="profil-email" class="form-control form-control-sm" placeholder="Email..." required />
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Kata Sandi Baru</label>
+                        <input
+                            type="password"
+                            id="profil-password"
+                            class="form-control form-control-sm"
+                            placeholder="Kosongkan jika tidak diubah"
+                            minlength="8"
+                            pattern="(?=.*[a-zA-Z])(?=.*\d).{8,}"
+                            title="Minimal 8 karakter dengan kombinasi huruf dan angka"
+                            autocomplete="new-password"
+                        />
+                        <small class="text-muted">Min. 8 karakter kombinasi huruf dan angka jika ingin ganti sandi.</small>
+                    </div>
+                    <div id="profil-alert" class="small mt-2" style="display:none;"></div>
+                    <hr class="my-3" />
+                    <button id="btn-logout" type="button" class="btn btn-danger btn-sm btn-block font-weight-bold text-white shadow-sm">
+                        <i class="fas fa-sign-out-alt mr-1"></i> Log Out
+                    </button>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Tutup</button>
+                    <button type="submit" id="btn-simpan-profil" class="btn btn-success btn-sm font-weight-bold">
+                        <i class="fas fa-save mr-1"></i> Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+        let currentUser = null;
+        let currentUsername = '';
+        let activeOrderId = null;
+        let buktiTransferFile = null;
+        let daftarProduk = [];
+        let kategoriMap = {};
+        let keranjang = [];
+        let filterKategoriAktif = 'all';
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 15;
+        let produkVarianAktif = null;
+        let produkMieAktif = null;
+        let produkMiNdesoAktif = null;
+        let adminTopupBarangId = null;
+        let selectedKombinasiIds = new Set();
+
+        function generateKodePesanan() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const rand = String(Math.floor(1 + Math.random() * 999)).padStart(3, '0');
+            return `ORD-${y}${m}${d}-${rand}`;
+        }
+
+        async function muatProfilUser() {
+            const { data: { user } } = await tpmSupabase.auth.getUser();
+            if (!user) return;
+            currentUser = user;
+
+            // Ambil username dari tabel profiles jika tersedia, fallback ke user_metadata / email
+            let username = user.user_metadata?.username || user.user_metadata?.nama || (user.email ? user.email.split('@')[0] : 'Pelanggan');
+            const { data: profile } = await tpmSupabase
+                .from('profiles')
+                .select('username, nama, full_name')
+                .eq('id', user.id)
+                .maybeSingle();
+
+            if (profile) {
+                username = profile.username || profile.nama || profile.full_name || username;
+            }
+
+            currentUsername = username;
+
+            // Tampilkan username di header dan isi otomatis ke Nama Pelanggan
+            const headerLabel = document.getElementById('header-username-label');
+            if (headerLabel) headerLabel.textContent = username;
+
+            const inputNama = document.getElementById('input-nama-pelanggan');
+            if (inputNama && !inputNama.value.trim()) {
+                inputNama.value = username;
+            }
+        }
+
+        function bukaModalProfil() {
+            if (!currentUser) return;
+            document.getElementById('profil-username').value = currentUsername || '';
+            document.getElementById('profil-email').value = currentUser.email || '';
+            document.getElementById('profil-password').value = '';
+            const alertBox = document.getElementById('profil-alert');
+            alertBox.style.display = 'none';
+            alertBox.textContent = '';
+        }
+
+        async function simpanProfilUser(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const newUsername = document.getElementById('profil-username').value.trim();
+            const newEmail = document.getElementById('profil-email').value.trim();
+            const newPassword = document.getElementById('profil-password').value;
+            const btn = document.getElementById('btn-simpan-profil');
+            const alertBox = document.getElementById('profil-alert');
+
+            // Validasi sandi baru jika diisi: min 8 karakter, kombinasi huruf & angka
+            if (newPassword) {
+                const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d).{8,}$/;
+                if (!passwordRegex.test(newPassword)) {
+                    const alertBox = document.getElementById('profil-alert');
+                    alertBox.className = 'alert alert-danger py-1 px-2 small mt-2 mb-0';
+                    alertBox.textContent = 'Kata sandi baru harus minimal 8 karakter dengan kombinasi huruf dan angka.';
+                    alertBox.style.display = 'block';
+                    return;
+                }
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm mr-1"></span> Menyimpan...`;
+            alertBox.style.display = 'none';
+
+            try {
+                // 1. Update Supabase Auth (email, password jika diisi, dan metadata username)
+                const authPayload = {
+                    email: newEmail,
+                    data: { ...currentUser.user_metadata, username: newUsername }
+                };
+                if (newPassword) {
+                    authPayload.password = newPassword;
+                }
+
+                const { data: updatedAuth, error: errAuth } = await tpmSupabase.auth.updateUser(authPayload);
+                if (errAuth) throw errAuth;
+                if (updatedAuth?.user) currentUser = updatedAuth.user;
+
+                // 2. Sinkronkan ke tabel profiles jika ada kolom username
+                await tpmSupabase
+                    .from('profiles')
+                    .update({ username: newUsername, email: newEmail })
+                    .eq('id', currentUser.id);
+
+                currentUsername = newUsername;
+                document.getElementById('header-username-label').textContent = newUsername;
+                document.getElementById('input-nama-pelanggan').value = newUsername;
+
+                alertBox.className = 'alert alert-success py-1 px-2 small mt-2 mb-0';
+                alertBox.innerHTML = `Profil berhasil diperbarui!${newEmail !== currentUser.email ? ' Cek email untuk konfirmasi perubahan email.' : ''}`;
+                alertBox.style.display = 'block';
+                document.getElementById('profil-password').value = '';
+            } catch (err) {
+                alertBox.className = 'alert alert-danger py-1 px-2 small mt-2 mb-0';
+                alertBox.textContent = 'Gagal memperbarui profil: ' + err.message;
+                alertBox.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-save mr-1"></i> Simpan`;
+            }
+        }
+
+        async function initUserOrder() {
+            document.getElementById('input-kode-pesanan').value = generateKodePesanan();
+            await muatProfilUser();
+            const [resKat, resBrg, resTopupItem] = await Promise.all([
+                tpmSupabase.from('kategori_barang').select('id, nama_kategori').order('nama_kategori'),
+                tpmSupabase.from('barang').select('*').eq('aktif', true).eq('dijual', true).order('nama_barang'),
+                tpmSupabase.from('barang').select('id').eq('nama_barang', 'Biaya Admin Top-Up').maybeSingle()
+            ]);
+
+            if (!resKat.error && resKat.data) {
+                kategoriMap = {};
+                resKat.data.forEach(k => {
+                    kategoriMap[String(k.id)] = (k.nama_kategori || '').toLowerCase();
+                });
+            }
+
+            if (!resTopupItem.error && resTopupItem.data) {
+                adminTopupBarangId = resTopupItem.data.id;
+            }
+
+            if (!resBrg.error) {
+                daftarProduk = resBrg.data || [];
+            }
+
+            renderKatalogUser();
+            renderKeranjang();
+        }
+
+        function isKategoriMinuman(produk) {
+            const namaKat = kategoriMap[String(produk.kategori_id)] || (produk.kategori || '').toLowerCase();
+            return namaKat.includes('minum');
+        }
+
+        function isMiNdeso(produk) {
+            const nama = (produk.nama_barang || '').toLowerCase();
+            return nama.includes('mi ndeso') || nama.includes('mie ndeso');
+        }
+
+        function getJenisMie(produk) {
+            const nama = (produk.nama_barang || '').toLowerCase();
+            if (nama.includes('mi gelas') || nama.includes('mie gelas') || nama.includes('so yumie') || nama.includes('soyumie')) {
+                return 'mi_gelas_soyumie';
+            }
+            if (nama.includes('pop mie') || nama.includes('popmie')) {
+                return 'popmie';
+            }
+            return null;
+        }
+
+        function pilihFilterKategori(kat, btnEl) {
+            filterKategoriAktif = kat;
+            currentPage = 1;
+            document.querySelectorAll('#filter-kat-group .btn').forEach(b => {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline-primary');
+            });
+            btnEl.classList.remove('btn-outline-primary');
+            btnEl.classList.add('btn-primary', 'active');
+            renderKatalogUser();
+        }
+
+        function resetPageAndRender() {
+            currentPage = 1;
+            renderKatalogUser();
+        }
+
+        function renderKatalogUser() {
+            const q = document.getElementById('kasir-search').value.trim().toLowerCase();
+            const container = document.getElementById('katalog-produk');
+            const paginationEl = document.getElementById('katalog-pagination');
+            const infoEl = document.getElementById('pagination-info');
+
+            const filtered = daftarProduk.filter(item => {
+                const matchText = (item.nama_barang || '').toLowerCase().includes(q);
+                const isMinum = isKategoriMinuman(item);
+                let matchKat = true;
+                if (filterKategoriAktif === 'minum') matchKat = isMinum;
+                if (filterKategoriAktif === 'makan') matchKat = !isMinum;
+                return matchText && matchKat;
+            });
+
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            if (!totalItems) {
+                container.innerHTML = `<div class="col-12 text-center text-muted py-4">Produk tidak ditemukan.</div>`;
+                paginationEl.innerHTML = '';
+                infoEl.textContent = 'Menampilkan 0 produk';
+                return;
+            }
+
+            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIdx = Math.min(startIdx + ITEMS_PER_PAGE, totalItems);
+            const pageItems = filtered.slice(startIdx, endIdx);
+
+            container.innerHTML = pageItems.map(p => {
+                const stok = Number(p.stok) || 0;
+                const habis = stok <= 0;
+                const menipis = stok > 0 && stok <= Number(p.stok_minimum);
+                const badgeClass = habis ? 'badge-danger' : menipis ? 'badge-warning' : 'badge-success';
+                const isMinum = isKategoriMinuman(p);
+
+                const fotoUrl = p.gambar_url || p.foto_url || p.gambar || '';
+                const fallbackIcon = `<span class="kasir-prod-icon ${isMinum ? 'bg-info text-white' : 'bg-warning text-dark'}"><i class="fas ${isMinum ? 'fa-mug-hot' : 'fa-utensils'}"></i></span>`;
+                const iconHtml = fotoUrl
+                    ? `<img src="${fotoUrl}" alt="${p.nama_barang}" class="kasir-prod-icon border" onerror="this.outerHTML='${fallbackIcon.replace(/"/g, '&quot;')}'" />`
+                    : fallbackIcon;
+
+                return `
+                    <div class="col-6 col-sm-4 mb-2 px-1">
+                        <div class="kasir-item-card p-2 h-100 d-flex flex-column justify-content-between ${habis ? 'out-of-stock' : ''}"
+                             onclick="${habis ? '' : `handleKlikProduk(${p.id})`}">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    ${iconHtml}
+                                    <span class="badge ${badgeClass}" style="font-size: 0.68rem;">Stok: ${stok}</span>
+                                </div>
+                                <div class="font-weight-bold text-dark kasir-item-title mb-1">${p.nama_barang}</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-primary font-weight-bold small">${formatRp(p.harga_jual)}</span>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            infoEl.textContent = `Menampilkan ${startIdx + 1}-${endIdx} dari ${totalItems} produk`;
+            renderPagination(totalPages);
+        }
+
+        function renderPagination(totalPages) {
+            const paginationEl = document.getElementById('katalog-pagination');
+            if (totalPages <= 1) {
+                paginationEl.innerHTML = '';
+                return;
+            }
+
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = startPage + maxVisible - 1;
+
+            if (endPage > totalPages) {
+                endPage = totalPages;
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+
+            let html = `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="${currentPage === 1 ? '' : `gantiHalaman(${currentPage - 1})`}"><<</a>
+                </li>`;
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="gantiHalaman(${i})">${i}</a>
+                    </li>`;
+            }
+
+            html += `
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="${currentPage === totalPages ? '' : `gantiHalaman(${currentPage + 1})`}">>></a>
+                </li>`;
+
+            paginationEl.innerHTML = html;
+        }
+
+        function gantiHalaman(page) {
+            currentPage = page;
+            renderKatalogUser();
+        }
+
+        function handleKlikProduk(barangId) {
+            const produk = daftarProduk.find(p => p.id === barangId);
+            if (!produk || Number(produk.stok) <= 0) return;
+
+            if (isMiNdeso(produk)) {
+                bukaModalVarianMiNdeso(produk);
+                return;
+            }
+
+            const jenisMie = getJenisMie(produk);
+            if (jenisMie) {
+                bukaModalVarianMie(produk, jenisMie);
+            } else if (isKategoriMinuman(produk)) {
+                bukaModalVarianMinuman(produk);
+            } else {
+                tambahItemKeKeranjang({
+                    cartKey: `${produk.id}_default`,
+                    barang_id: produk.id,
+                    nama_barang: produk.nama_barang,
+                    varian: null,
+                    harga_satuan: Number(produk.harga_jual),
+                    stok_maks: Number(produk.stok),
+                    satuan: produk.satuan || 'pcs'
+                });
+            }
+        }
+
+        // --- MI NDESO ---
+        function bukaModalVarianMiNdeso(produk) {
+            produkMiNdesoAktif = produk;
+            document.getElementById('mindeso-nama-produk').textContent = produk.nama_barang;
+            document.getElementById('mindeso-harga-dasar').textContent = formatRp(Number(produk.harga_jual) || 10000);
+            document.getElementById('mindeso-extra-mie').checked = false;
+            document.getElementById('mindeso-extra-telur').checked = false;
+            updateHargaMiNdesoModal();
+            $('#modalVarianMiNdeso').modal('show');
+        }
+
+        function updateHargaMiNdesoModal() {
+            if (!produkMiNdesoAktif) return;
+            let totalHarga = Number(produkMiNdesoAktif.harga_jual) || 10000;
+            const opsi = [];
+            if (document.getElementById('mindeso-extra-mie').checked) { totalHarga += 4000; opsi.push('Extra Mie'); }
+            if (document.getElementById('mindeso-extra-telur').checked) { totalHarga += 4000; opsi.push('Extra Telur'); }
+            document.getElementById('mindeso-harga-preview').textContent = `Opsi: ${opsi.length ? opsi.join(' + ') : 'Biasa'}`;
+            document.getElementById('btn-mindeso-harga').textContent = formatRp(totalHarga);
+        }
+
+        function konfirmasiVarianMiNdeso() {
+            if (!produkMiNdesoAktif) return;
+            let totalHarga = Number(produkMiNdesoAktif.harga_jual) || 10000;
+            const opsi = [];
+            if (document.getElementById('mindeso-extra-mie').checked) { totalHarga += 4000; opsi.push('Extra Mie'); }
+            if (document.getElementById('mindeso-extra-telur').checked) { totalHarga += 4000; opsi.push('Extra Telur'); }
+            const labelVarian = opsi.length ? opsi.join(' + ') : 'Biasa';
+
+            tambahItemKeKeranjang({
+                cartKey: `${produkMiNdesoAktif.id}_${labelVarian}`,
+                barang_id: produkMiNdesoAktif.id,
+                nama_barang: `${produkMiNdesoAktif.nama_barang} (${labelVarian})`,
+                varian: labelVarian,
+                harga_satuan: totalHarga,
+                stok_maks: Number(produkMiNdesoAktif.stok),
+                satuan: produkMiNdesoAktif.satuan || 'porsi'
+            });
+            $('#modalVarianMiNdeso').modal('hide');
+        }
+
+        // --- MINUMAN ---
+        function hitungHargaMinuman(hargaJualDasar, penyajian, ukuran) {
+            const dasar = Number(hargaJualDasar) || 0;
+            if (penyajian === 'Eceran') return dasar;
+            if (dasar < 2000) return 3000;
+            if (dasar < 3000) return ukuran === 'Gelas besar' ? 4000 : 3000;
+            return ukuran === 'Gelas besar' ? 5000 : 4000;
+        }
+
+        function bukaModalVarianMinuman(produk) {
+            produkVarianAktif = produk;
+            document.getElementById('varian-nama-produk').textContent = produk.nama_barang;
+            document.querySelector('input[name="varian_penyajian"][value="Es"]').checked = true;
+            document.querySelector('input[name="varian_ukuran"][value="Gelas besar"]').checked = true;
+            updateHargaVarianModal();
+            $('#modalVarianMinuman').modal('show');
+        }
+
+        function handlePenyajianChange() {
+            const penyajian = document.querySelector('input[name="varian_penyajian"]:checked')?.value || 'Es';
+            if (penyajian === 'Es') document.querySelector('input[name="varian_ukuran"][value="Gelas besar"]').checked = true;
+            updateHargaVarianModal();
+        }
+
+        function updateHargaVarianModal() {
+            if (!produkVarianAktif) return;
+            const penyajian = document.querySelector('input[name="varian_penyajian"]:checked')?.value || 'Es';
+            const radioKecil = document.querySelector('input[name="varian_ukuran"][value="Gelas kecil"]');
+            const radioBesar = document.querySelector('input[name="varian_ukuran"][value="Gelas besar"]');
+            const rowKecil = document.getElementById('row-gelas-kecil');
+            const rowBesar = document.getElementById('row-gelas-besar');
+
+            if (penyajian === 'Eceran') {
+                radioKecil.disabled = true; radioBesar.disabled = true;
+                rowKecil.classList.add('disabled'); rowBesar.classList.add('disabled');
+            } else if (penyajian === 'Es') {
+                radioBesar.checked = true;
+                radioKecil.disabled = true; radioBesar.disabled = false;
+                rowKecil.classList.add('disabled'); rowBesar.classList.remove('disabled');
+            } else {
+                radioKecil.disabled = false; radioBesar.disabled = false;
+                rowKecil.classList.remove('disabled'); rowBesar.classList.remove('disabled');
+            }
+
+            const ukuran = document.querySelector('input[name="varian_ukuran"]:checked')?.value || 'Gelas besar';
+            const hargaFinal = hitungHargaMinuman(produkVarianAktif.harga_jual, penyajian, ukuran);
+            document.getElementById('varian-harga-preview').textContent = `Harga Eceran: ${formatRp(produkVarianAktif.harga_jual)}`;
+            document.getElementById('btn-varian-harga').textContent = formatRp(hargaFinal);
+        }
+
+        function konfirmasiVarianMinuman() {
+            if (!produkVarianAktif) return;
+            const penyajian = document.querySelector('input[name="varian_penyajian"]:checked')?.value || 'Es';
+            const ukuran = document.querySelector('input[name="varian_ukuran"]:checked')?.value || 'Gelas besar';
+            const labelVarian = penyajian === 'Eceran' ? 'Eceran' : `${penyajian} - ${ukuran}`;
+            const hargaFinal = hitungHargaMinuman(produkVarianAktif.harga_jual, penyajian, ukuran);
+
+            tambahItemKeKeranjang({
+                cartKey: `${produkVarianAktif.id}_${labelVarian}`,
+                barang_id: produkVarianAktif.id,
+                nama_barang: `${produkVarianAktif.nama_barang} (${labelVarian})`,
+                varian: labelVarian,
+                harga_satuan: hargaFinal,
+                stok_maks: Number(produkVarianAktif.stok),
+                satuan: produkVarianAktif.satuan || 'pcs'
+            });
+            $('#modalVarianMinuman').modal('hide');
+        }
+
+        // --- MIE ---
+        function bukaModalVarianMie(produk, jenisMie) {
+            produkMieAktif = { ...produk, jenisMie };
+            document.getElementById('mie-nama-produk').textContent = produk.nama_barang;
+            document.querySelector('input[name="mie_penyajian"][value="Diseduh"]').checked = true;
+            document.getElementById('mie-promo-info').style.display = jenisMie === 'mi_gelas_soyumie' ? 'block' : 'none';
+            updateHargaVarianMieModal();
+            $('#modalVarianMie').modal('show');
+        }
+
+        function updateHargaVarianMieModal() {
+            if (!produkMieAktif) return;
+            const penyajian = document.querySelector('input[name="mie_penyajian"]:checked')?.value || 'Diseduh';
+            const dasar = Number(produkMieAktif.harga_jual) || 0;
+            const hargaSatuan = penyajian === 'Diseduh'
+                ? (produkMieAktif.jenisMie === 'mi_gelas_soyumie' ? 2000 : dasar + 1000)
+                : dasar;
+            document.getElementById('mie-harga-preview').textContent = `Harga Eceran: ${formatRp(dasar)}`;
+            document.getElementById('btn-mie-harga').textContent = formatRp(hargaSatuan);
+        }
+
+        function konfirmasiVarianMie() {
+            if (!produkMieAktif) return;
+            const penyajian = document.querySelector('input[name="mie_penyajian"]:checked')?.value || 'Diseduh';
+            const dasar = Number(produkMieAktif.harga_jual) || 0;
+            const hargaSatuan = penyajian === 'Diseduh'
+                ? (produkMieAktif.jenisMie === 'mi_gelas_soyumie' ? 2000 : dasar + 1000)
+                : dasar;
+
+            tambahItemKeKeranjang({
+                cartKey: `${produkMieAktif.id}_${penyajian}`,
+                barang_id: produkMieAktif.id,
+                nama_barang: `${produkMieAktif.nama_barang} (${penyajian})`,
+                varian: penyajian,
+                promoType: (produkMieAktif.jenisMie === 'mi_gelas_soyumie' && penyajian === 'Diseduh') ? 'mi_gelas_3_5000' : null,
+                harga_satuan: hargaSatuan,
+                stok_maks: Number(produkMieAktif.stok),
+                satuan: produkMieAktif.satuan || 'pcs'
+            });
+            $('#modalVarianMie').modal('hide');
+        }
+
+        // --- KERANJANG ---
+        function hitungSubtotalItem(item) {
+            if (item.promoType === 'mi_gelas_3_5000') {
+                const paket3 = Math.floor(item.jumlah / 3);
+                const sisa = item.jumlah % 3;
+                return (paket3 * 5000) + (sisa * 2000);
+            }
+            return item.jumlah * item.harga_satuan;
+        }
+
+        function getTotalQtyProdukDiKeranjang(barangId) {
+            if (!barangId) return 0;
+            return keranjang.reduce((sum, c) => {
+                if (c.isTopup) return sum;
+                if (c.isKombinasi && Array.isArray(c.komponen_barang)) {
+                    return sum + (c.komponen_barang.some(k => k.barang_id === barangId) ? c.jumlah : 0);
+                }
+                return sum + (c.barang_id === barangId ? c.jumlah : 0);
+            }, 0);
+        }
+
+        function tambahItemKeKeranjang(itemBaru) {
+            if (getTotalQtyProdukDiKeranjang(itemBaru.barang_id) + 1 > itemBaru.stok_maks) {
+                alert(`Stok "${itemBaru.nama_barang}" hanya tersisa ${itemBaru.stok_maks} ${itemBaru.satuan}.`);
+                return;
+            }
+            const existing = keranjang.find(c => c.cartKey === itemBaru.cartKey);
+            if (existing) existing.jumlah += 1;
+            else keranjang.push({ ...itemBaru, jumlah: 1 });
+            renderKeranjang();
+        }
+
+        function ubahQtyKeranjang(cartKey, delta) {
+            const idx = keranjang.findIndex(c => c.cartKey === cartKey);
+            if (idx === -1) return;
+            const item = keranjang[idx];
+            const baru = item.jumlah + delta;
+
+            if (baru <= 0) {
+                keranjang.splice(idx, 1);
+            } else {
+                if (delta > 0 && !item.isTopup) {
+                    if (item.isKombinasi && Array.isArray(item.komponen_barang)) {
+                        for (const komp of item.komponen_barang) {
+                            if (getTotalQtyProdukDiKeranjang(komp.barang_id) + delta > komp.stok_maks) {
+                                alert(`Stok bahan "${komp.nama_barang}" melebihi batas tersedia (${komp.stok_maks}).`);
+                                return;
+                            }
+                        }
+                    } else if (getTotalQtyProdukDiKeranjang(item.barang_id) + delta > item.stok_maks) {
+                        alert(`Melebihi stok tersedia (${item.stok_maks}).`);
+                        return;
+                    }
+                }
+                item.jumlah = baru;
+            }
+            renderKeranjang();
+        }
+
+        function kosongkanKeranjang() {
+            keranjang = [];
+            document.getElementById('input-kode-pesanan').value = generateKodePesanan();
+            document.getElementById('input-nama-pelanggan').value = currentUsername || '';
+            document.getElementById('check-bungkus').checked = false;
+            renderKeranjang();
+        }
+
+        function renderKeranjang() {
+            const box = document.getElementById('keranjang-list');
+            if (!keranjang.length) {
+                box.innerHTML = `<div class="text-center text-muted small py-4">Belum ada item dipilih.</div>`;
+                document.getElementById('cart-total-qty').textContent = '0';
+                document.getElementById('cart-grand-total').textContent = 'Rp 0';
+                return;
+            }
+
+            let totalQty = 0;
+            let grandTotal = 0;
+
+            box.innerHTML = keranjang.map(item => {
+                const sub = hitungSubtotalItem(item);
+                totalQty += item.jumlah;
+                grandTotal += sub;
+                const labelHarga = item.promoType === 'mi_gelas_3_5000' && item.jumlah >= 3
+                    ? `<span class="text-success font-weight-bold">Promo 3pcs=5rb</span> x ${item.jumlah}`
+                    : `${formatRp(item.harga_satuan)} x ${item.jumlah}`;
+
+                return `
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom px-1">
+                        <div class="pr-2" style="min-width:0;">
+                            <div class="font-weight-bold text-dark small text-truncate" title="${item.nama_barang}">${item.nama_barang}</div>
+                            <small class="text-muted">${labelHarga}</small>
+                        </div>
+                        <div class="d-flex align-items-center kasir-qty-actions">
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="ubahQtyKeranjang('${item.cartKey}', -1)">-</button>
+                            <span class="font-weight-bold small mx-1">${item.jumlah}</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="ubahQtyKeranjang('${item.cartKey}', 1)">+</button>
+                            <strong class="small text-right ml-2 kasir-subtotal-col">${formatRp(sub)}</strong>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            document.getElementById('cart-total-qty').textContent = totalQty;
+            document.getElementById('cart-grand-total').textContent = formatRp(grandTotal);
+        }
+
+        // --- CHECKOUT QRIS ---
+        async function buatPesananQRIS() {
+            if (!keranjang.length) {
+                alert('Pilih minimal 1 produk terlebih dahulu.');
+                return;
+            }
+            const nama = document.getElementById('input-nama-pelanggan').value.trim();
+            if (!nama) {
+                alert('Mohon isi Nama Pelanggan terlebih dahulu.');
+                return;
+            }
+
+            const isBungkus = document.getElementById('check-bungkus').checked;
+            const totalHarga = keranjang.reduce((s, i) => s + hitungSubtotalItem(i), 0);
+            const now = new Date();
+            const kodePesanan = document.getElementById('input-kode-pesanan').value || generateKodePesanan();
+            const detailPesanan = keranjang.map(i => `${i.nama_barang} x${i.jumlah}`).join(', ') + (isBungkus ? ' [Bungkus]' : '');
+
+            const btn = document.getElementById('btn-proses-bayar');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Memproses...`;
+
+            const payloadItems = keranjang.map(i => ({
+                id: i.barang_id,
+                nama: i.nama_barang,
+                qty: i.jumlah,
+                serving: (i.varian || '').toLowerCase().includes('es') ? 'Es' : (i.varian || '-'),
+                bungkus: isBungkus
+            }));
+
+            const { data, error } = await tpmSupabase
+                .from('pesanan_online')
+                .insert([{
+                    kode_pesanan: kodePesanan,
+                    nama_pelanggan: nama,
+                    items: payloadItems,
+                    detail_pesanan: detailPesanan,
+                    total_harga: totalHarga,
+                    metode_pembayaran: 'QRIS',
+                    status: 'menunggu_pembayaran'
+                }])
+                .select()
+                .single();
+
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fas fa-qrcode mr-1"></i> Pesan & Bayar QRIS`;
+
+            if (error) {
+                alert('Gagal membuat pesanan: ' + error.message);
+                return;
+            }
+
+            activeOrderId = data.id;
+            document.getElementById('qrisKodePesanan').textContent = data.kode_pesanan;
+            document.getElementById('qrisTotal').textContent = formatRp(data.total_harga);
+            $('#modalQRIS').modal('show');
+        }
+
+        // --- UPLOAD BUKTI TRANSFER & STATUS OTOMATIS ---
+        function handlePilihBuktiTransfer(event) {
+            const file = event.target.files[0];
+            const statusBox = document.getElementById('qrisStatusBox');
+            const btn = document.getElementById('btnSudahBayar');
+            const label = document.getElementById('labelBuktiTransfer');
+            const previewWrapper = document.getElementById('previewBuktiWrapper');
+            const previewImg = document.getElementById('previewBuktiImg');
+
+            if (!file) {
+                hapusBuktiTransfer();
+                return;
+            }
+
+            if (!file.type.startsWith('image/')) {
+                alert('File harus berupa gambar (JPG, PNG, WEBP).');
+                event.target.value = '';
+                return;
+            }
+
+            // Batasi ukuran maks 5MB
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Ukuran gambar maksimal 5 MB.');
+                event.target.value = '';
+                return;
+            }
+
+            buktiTransferFile = file;
+            label.textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                previewWrapper.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            // Otomatis ubah status di bawahnya begitu bukti dipilih
+            statusBox.className = 'alert alert-info py-2 small mb-3';
+            statusBox.innerHTML = `Status: <b>Bukti Transfer Siap Dikirim</b><br>`;
+            btn.disabled = false;
+        }
+
+        function hapusBuktiTransfer() {
+            buktiTransferFile = null;
+            document.getElementById('inputBuktiTransfer').value = '';
+            document.getElementById('labelBuktiTransfer').textContent = 'Pilih screenshot / foto bukti...';
+            document.getElementById('previewBuktiWrapper').style.display = 'none';
+            document.getElementById('previewBuktiImg').src = '';
+
+            const statusBox = document.getElementById('qrisStatusBox');
+            statusBox.className = 'alert alert-warning py-2 small mb-3';
+            statusBox.innerHTML = `Status: <b>Menunggu Pembayaran & Bukti Transfer</b>`;
+            document.getElementById('btnSudahBayar').disabled = true;
+        }
+
+        async function konfirmasiSudahBayar() {
+            if (!activeOrderId) return;
+            if (!buktiTransferFile) {
+                alert('Silakan upload bukti transfer terlebih dahulu.');
+                return;
+            }
+
+            const btn = document.getElementById('btnSudahBayar');
+            const statusBox = document.getElementById('qrisStatusBox');
+            const kodePesanan = document.getElementById('qrisKodePesanan').textContent;
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm mr-1"></span> Mengunggah bukti...`;
+
+            // 1. Upload gambar ke Supabase Storage bucket 'bukti-bayar'
+            const ext = buktiTransferFile.name.split('.').pop();
+            const fileName = `${kodePesanan}_${Date.now()}.${ext}`;
+
+            const { error: uploadError } = await tpmSupabase.storage
+                .from('bukti-bayar')
+                .upload(fileName, buktiTransferFile, {
+                    cacheControl: '3600',
+                    upsert: false
+                });
+
+            if (uploadError) {
+                alert('Gagal mengunggah bukti transfer: ' + uploadError.message);
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-check-circle mr-1"></i> Kirim Bukti & Saya Sudah Bayar`;
+                return;
+            }
+
+            const { data: urlData } = tpmSupabase.storage
+                .from('bukti-bayar')
+                .getPublicUrl(fileName);
+            const publicUrl = urlData?.publicUrl || null;
+
+            // 2. Update status pesanan + URL bukti bayar di database
+            const { error } = await tpmSupabase
+                .from('pesanan_online')
+                .update({
+                    status: 'menunggu_verifikasi',
+                    bukti_bayar_url: publicUrl
+                })
+                .eq('id', activeOrderId);
+
+            if (error) {
+                alert('Gagal mengirim konfirmasi: ' + error.message);
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-check-circle mr-1"></i> Kirim Bukti & Saya Sudah Bayar`;
+                return;
+            }
+
+            // 3. Ubah status akhir otomatis
+            statusBox.className = 'alert alert-success py-2 small mb-3';
+            statusBox.innerHTML = `Status: <b>Pembayaran Terkirim!</b><br>Bukti transfer sudah masuk dan sedang diverifikasi oleh kasir Teras Putro Mapan.`;
+            document.getElementById('inputBuktiTransfer').disabled = true;
+            btn.outerHTML = `<button type="button" class="btn btn-primary btn-block font-weight-bold" onclick="location.reload()">Buat Pesanan Baru</button>`;
+            kosongkanKeranjang();
+        }
+
+        document.addEventListener('DOMContentLoaded', initUserOrder);
+
+        const logoutBtn = document.getElementById('btn-logout');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+                if (typeof tpmSupabase !== 'undefined') {
+                    await tpmSupabase.auth.signOut();
+                }
+                window.location.href = 'index.html';
+            });
+        }
+    </script>
+</body>
+</html>

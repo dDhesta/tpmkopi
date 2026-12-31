@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pembelian / Belanja - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+    <div id="tpm-header-slot"></div>
+    <div id="sidebar-overlay"></div>
+
+    <div class="d-flex" id="wrapper">
+        <aside id="sidebar-wrapper"></aside>
+
+        <main id="page-content-wrapper" class="w-100">
+            <div class="container-fluid p-3 p-md-4">
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                            PEMBELIAN / BELANJA OPERASIONAL
+                        </h4>
+                        <small class="text-muted">Catat belanja stok barang dan bahan baku (otomatis menambah persediaan)</small>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm font-weight-bold" onclick="bukaModalBelanja()">
+                        <i class="fas fa-plus mr-1"></i> Input Pembelian Baru
+                    </button>
+                </div>
+
+                <!-- Card Riwayat Pembelian -->
+                <div class="card border-0 shadow-sm rounded-lg">
+                    <div class="card-header bg-white border-bottom py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center">
+                        <div class="input-group input-group-sm mb-2 mb-sm-0" style="max-width: 320px;">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                            </div>
+                            <input id="search-input" type="text" class="form-control border-left-0" placeholder="Cari pemasok atau barang..." oninput="resetDanRenderBelanja()" />
+                        </div>
+                        <div>
+                            <select id="filter-status" class="custom-select custom-select-sm" onchange="resetDanRenderBelanja()">
+                                <option value="all">Semua Status</option>
+                                <option value="lunas">Lunas</option>
+                                <option value="belum_lunas">Belum Lunas</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>No. Belanja</th>
+                                    <th>Tanggal</th>
+                                    <th>Pemasok</th>
+                                    <th>Rincian Barang</th>
+                                    <th class="text-right">Total Belanja</th>
+                                    <th>Status</th>
+                                    <th>Jatuh Tempo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-belanja">
+                                <tr><td colspan="7" class="text-center text-muted py-4">Memuat data belanja...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center py-2">
+                        <small id="belanja-page-info" class="text-muted mb-2 mb-sm-0">Menampilkan 0 data</small>
+                        <nav aria-label="Navigasi halaman belanja">
+                            <ul id="belanja-pagination" class="pagination pagination-sm mb-0"></ul>
+                        </nav>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL INPUT PEMBELIAN BARU -->
+    <div class="modal fade" id="modalBelanja" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <form class="modal-content" onsubmit="simpanTransaksiBelanja(event)">
+                <div class="modal-header bg-primary text-white">
+                    <h6 class="modal-title font-weight-bold"><i class="fas fa-cart-plus mr-2"></i>Catat Transaksi Pembelian</h6>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold">Tanggal Belanja <span class="text-danger">*</span></label>
+                            <input type="date" id="blj-tanggal" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold">Nama Pemasok / Toko <span class="text-danger">*</span></label>
+                            <input type="text" id="blj-nama-pemasok" class="form-control form-control-sm" placeholder="Umum" required />
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold">Status Pembayaran <span class="text-danger">*</span></label>
+                            <select id="blj-status" class="form-control form-control-sm" onchange="toggleJatuhTempo()">
+                                <option value="lunas">Lunas</option>
+                                <option value="belum_lunas">Belum Lunas</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row d-none" id="box-jatuh-tempo">
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold text-danger">Tanggal Jatuh Tempo <span class="text-danger">*</span></label>
+                            <input type="date" id="blj-jatuh-tempo" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <!-- Header Daftar Barang + Pencarian Cepat di Tengah + Tambah Baris -->
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center mb-3" style="gap: 10px;">
+                        <span class="font-weight-bold small text-dark text-nowrap">Daftar Barang yang Dibeli</span>
+
+                        <div class="position-relative flex-grow-1 mx-md-2" id="blj-quick-search-wrapper">
+                            <div class="input-group input-group-sm">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text bg-white border-primary text-primary">
+                                        <i class="fas fa-search"></i>
+                                    </span>
+                                </div>
+                                <input type="text"
+                                       id="blj-quick-search"
+                                       class="form-control border-primary"
+                                       placeholder="Cari & pilih barang langsung masuk ke baris..."
+                                       autocomplete="off"
+                                       oninput="filterQuickSearchBarang()"
+                                       onfocus="filterQuickSearchBarang()"
+                                       onkeydown="handleQuickSearchKey(event)" />
+                            </div>
+                            <div id="blj-quick-results"
+                                 class="list-group shadow position-absolute w-100 d-none"
+                                 style="z-index: 1060; max-height: 220px; overflow-y: auto; top: 100%; left: 0;"></div>
+                        </div>
+                    </div>
+
+                    <div id="daftar-baris-belanja"></div>
+
+                    <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded mt-3 border">
+                        <span class="font-weight-bold text-dark">TOTAL PEMBELIAN</span>
+                        <span id="blj-grand-total" class="h5 mb-0 font-weight-bold text-primary">Rp 0</span>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" id="btn-simpan-belanja" class="btn btn-success btn-sm font-weight-bold">
+                        <i class="fas fa-save mr-1"></i> Simpan Pembelian & Update Stok
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+        let dataBelanja = [];
+        let masterBarang = [];
+        let barisCounter = 0;
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 15;
+
+        async function initBelanjaPage() {
+            const resBrg = await tpmSupabase
+                .from('barang')
+                .select('id, nama_barang, satuan, harga_beli')
+                .eq('aktif', true)
+                .order('nama_barang');
+
+            if (!resBrg.error) {
+                masterBarang = resBrg.data || [];
+            }
+
+            document.addEventListener('click', function (e) {
+                const wrapper = document.getElementById('blj-quick-search-wrapper');
+                const resultsBox = document.getElementById('blj-quick-results');
+                if (wrapper && resultsBox && !wrapper.contains(e.target)) {
+                    resultsBox.classList.add('d-none');
+                }
+            });
+
+            await fetchBelanja();
+        }
+
+        async function fetchBelanja() {
+            const tbody = document.getElementById('tbody-belanja');
+            const { data, error } = await tpmSupabase
+                .from('belanja')
+                .select('id, tanggal, nama_pemasok, total, status, jatuh_tempo, detail_belanja(jumlah, barang(nama_barang, satuan))')
+                .order('tanggal', { ascending: false });
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Gagal memuat data: ${error.message}</td></tr>`;
+                return;
+            }
+
+            dataBelanja = (data || []).map(row => {
+                const rincian = (row.detail_belanja || [])
+                    .map(d => {
+                        const nama = d.barang ? d.barang.nama_barang : 'Item';
+                        const sat = d.barang ? (d.barang.satuan || '') : '';
+                        return `${nama} (${Number(d.jumlah)} ${sat})`;
+                    })
+                    .join(', ');
+                return {
+                    ...row,
+                    kode_tampil: `BLJ-#${row.id}`,
+                    pemasok_tampil: row.nama_pemasok || 'Pemasok Umum',
+                    rincian_tampil: rincian || '-'
+                };
+            });
+
+            resetDanRenderBelanja();
+        }
+
+        function resetDanRenderBelanja() {
+            currentPage = 1;
+            renderBelanja();
+        }
+
+        function gantiHalamanBelanja(page) {
+            currentPage = page;
+            renderBelanja();
+        }
+
+        function renderBelanja() {
+            const tbody = document.getElementById('tbody-belanja');
+            const statusFilter = document.getElementById('filter-status').value;
+            const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const hasil = dataBelanja.filter(row => {
+                const cocokStatus = statusFilter === 'all' || row.status === statusFilter;
+                const cocokCari = !keyword ||
+                    row.kode_tampil.toLowerCase().includes(keyword) ||
+                    row.pemasok_tampil.toLowerCase().includes(keyword) ||
+                    row.rincian_tampil.toLowerCase().includes(keyword);
+                return cocokStatus && cocokCari;
+            });
+
+            const totalItems = hasil.length;
+            const totalPages = Math.max(Math.ceil(totalItems / ITEMS_PER_PAGE), 1);
+            currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+            const pageData = hasil.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            document.getElementById('belanja-page-info').textContent = totalItems
+                ? `Menampilkan ${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, totalItems)} dari ${totalItems} transaksi`
+                : 'Belum ada data belanja';
+
+            const pagBox = document.getElementById('belanja-pagination');
+            if (totalPages <= 1) {
+                pagBox.innerHTML = '';
+            } else {
+                const maxVisible = 5;
+                let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+                let endPage = startPage + maxVisible - 1;
+
+                if (endPage > totalPages) {
+                    endPage = totalPages;
+                    startPage = Math.max(1, endPage - maxVisible + 1);
+                }
+
+                let pagHtml = `
+                    <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${currentPage === 1 ? '' : `gantiHalamanBelanja(${currentPage - 1})`}"><<</a>
+                    </li>`;
+
+                for (let i = startPage; i <= endPage; i++) {
+                    pagHtml += `
+                        <li class="page-item ${i === currentPage ? 'active' : ''}">
+                            <a class="page-link" href="javascript:void(0)" onclick="gantiHalamanBelanja(${i})">${i}</a>
+                        </li>`;
+                }
+
+                pagHtml += `
+                    <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${currentPage === totalPages ? '' : `gantiHalamanBelanja(${currentPage + 1})`}">>></a>
+                    </li>`;
+
+                pagBox.innerHTML = pagHtml;
+            }
+
+            if (!pageData.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data belanja.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = pageData.map(row => {
+                const labelStatus = row.status === 'belum_lunas' ? 'Belum Lunas'
+                    : row.status === 'lunas' ? 'Lunas' : row.status;
+                const jtTampil = row.jatuh_tempo ? formatTgl(row.jatuh_tempo) : '-';
+
+                return `
+                    <tr>
+                        <td class="font-weight-bold text-dark">${row.kode_tampil}</td>
+                        <td>${formatTgl(row.tanggal)}</td>
+                        <td>${row.pemasok_tampil}</td>
+                        <td style="max-width: 280px;"><small class="text-muted">${row.rincian_tampil}</small></td>
+                        <td class="text-right font-weight-bold">${formatRp(row.total)}</td>
+                        <td><span class="badge badge-pill px-3 py-1 badge-${row.status}">${labelStatus}</span></td>
+                        <td><small class="${row.status === 'belum_lunas' ? 'text-danger font-weight-bold' : 'text-muted'}">${jtTampil}</small></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function bukaModalBelanja() {
+            document.getElementById('blj-tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('blj-nama-pemasok').value = '';
+            document.getElementById('blj-status').value = 'lunas';
+            document.getElementById('blj-jatuh-tempo').value = '';
+            document.getElementById('blj-quick-search').value = '';
+            document.getElementById('blj-quick-results').classList.add('d-none');
+            toggleJatuhTempo();
+
+            document.getElementById('daftar-baris-belanja').innerHTML = '';
+            barisCounter = 0;
+            tambahBarisItemBelanja();
+            hitungTotalBelanja();
+            $('#modalBelanja').modal('show');
+
+            setTimeout(() => {
+                document.getElementById('blj-quick-search').focus();
+            }, 350);
+        }
+
+        // ==========================================
+        // FITUR PENCARIAN CEPAT LANGSUNG KE BARIS AKTIF
+        // ==========================================
+        function filterQuickSearchBarang() {
+            const inputEl = document.getElementById('blj-quick-search');
+            const resultsBox = document.getElementById('blj-quick-results');
+            const keyword = inputEl.value.trim().toLowerCase();
+
+            if (!keyword) {
+                resultsBox.classList.add('d-none');
+                resultsBox.innerHTML = '';
+                return;
+            }
+
+            const matches = masterBarang
+                .filter(b => (b.nama_barang || '').toLowerCase().includes(keyword))
+                .slice(0, 15);
+
+            if (!matches.length) {
+                resultsBox.innerHTML = `<div class="list-group-item py-2 small text-muted">Barang "${inputEl.value}" tidak ditemukan</div>`;
+                resultsBox.classList.remove('d-none');
+                return;
+            }
+
+            resultsBox.innerHTML = matches.map(b => `
+                <button type="button"
+                        class="list-group-item list-group-item-action py-2 px-3 d-flex justify-content-between align-items-center"
+                        onclick="pilihDariQuickSearch(${b.id})">
+                    <span class="small font-weight-bold text-dark">${b.nama_barang} <span class="text-muted font-weight-normal">(${b.satuan})</span></span>
+                    <span class="badge badge-light border text-primary">${formatRp(b.harga_beli)}</span>
+                </button>
+            `).join('');
+            resultsBox.classList.remove('d-none');
+        }
+
+        function handleQuickSearchKey(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const firstBtn = document.querySelector('#blj-quick-results button.list-group-item-action');
+                if (firstBtn) {
+                    firstBtn.click();
+                }
+            }
+        }
+
+        function pilihDariQuickSearch(barangId) {
+            const barang = masterBarang.find(b => Number(b.id) === Number(barangId));
+            if (!barang) return;
+
+            const rows = Array.from(document.querySelectorAll('.belanja-item-row'));
+            // Cari baris terakhir yang belum terisi barang; jika semua sudah terisi, buat baris baru
+            let targetRow = [...rows].reverse().find(r => !r.querySelector('.item-barang-id').value);
+
+            if (!targetRow) {
+                tambahBarisItemBelanja();
+                const updatedRows = document.querySelectorAll('.belanja-item-row');
+                targetRow = updatedRows[updatedRows.length - 1];
+            }
+
+            targetRow.querySelector('.item-barang-id').value = barang.id;
+            targetRow.querySelector('.item-barang-nama').value = `${barang.nama_barang} (${barang.satuan})`;
+            targetRow.querySelector('.item-satuan-lbl').textContent = barang.satuan || 'sat';
+            targetRow.querySelector('.item-harga-input').value = barang.harga_beli || 0;
+            hitungTotalBelanja();
+
+            const searchInput = document.getElementById('blj-quick-search');
+            const resultsBox = document.getElementById('blj-quick-results');
+            searchInput.value = '';
+            resultsBox.classList.add('d-none');
+
+            const qtyInput = targetRow.querySelector('.item-qty-input');
+            if (qtyInput) {
+                qtyInput.focus();
+                qtyInput.select();
+            }
+        }
+
+        function toggleJatuhTempo() {
+            const status = document.getElementById('blj-status').value;
+            const box = document.getElementById('box-jatuh-tempo');
+            const inputJt = document.getElementById('blj-jatuh-tempo');
+            if (status === 'belum_lunas') {
+                box.classList.remove('d-none');
+                inputJt.required = true;
+            } else {
+                box.classList.add('d-none');
+                inputJt.required = false;
+            }
+        }
+
+        function tambahBarisItemBelanja() {
+            barisCounter++;
+            const rowId = `blj-row-${barisCounter}`;
+
+            const html = `
+                <div id="${rowId}" class="belanja-item-row p-2 mb-2">
+                    <div class="form-row align-items-end">
+                        <div class="col-md-5 mb-2 mb-md-0">
+                            <label class="small text-muted mb-1">Barang / Bahan Baku</label>
+                            <input type="hidden" class="item-barang-id" />
+                            <input type="text"
+                                   class="form-control form-control-sm bg-white font-weight-bold text-white item-barang-nama"
+                                   placeholder="Pilih dari kolom pencarian di atas..."
+                                   readonly
+                                   onclick="document.getElementById('blj-quick-search').focus()"
+                                   required />
+                        </div>
+                        <div class="col-5 col-md-2">
+                            <label class="small text-muted mb-1">Jumlah (<span class="item-satuan-lbl">sat</span>)</label>
+                            <input type="number" class="form-control form-control-sm item-qty-input" step="0.5" min="0.5" value="1" oninput="hitungTotalBelanja()" required />
+                        </div>
+                        <div class="col-5 col-md-3">
+                            <label class="small text-muted mb-1">Harga Beli / Satuan</label>
+                            <input type="number" class="form-control form-control-sm item-harga-input" min="0" value="0" step="100" oninput="hitungTotalBelanja()" required />
+                        </div>
+                        <div class="col-2 col-md-2 text-right">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="hapusBarisBelanja('${rowId}')" title="Hapus Baris">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            document.getElementById('daftar-baris-belanja').insertAdjacentHTML('beforeend', html);
+        }
+
+        function hapusBarisBelanja(rowId) {
+            const rows = document.querySelectorAll('.belanja-item-row');
+            if (rows.length <= 1) {
+                // Jika tinggal 1 baris, kosongkan isian baris tersebut
+                const rowEl = document.getElementById(rowId);
+                rowEl.querySelector('.item-barang-id').value = '';
+                rowEl.querySelector('.item-barang-nama').value = '';
+                rowEl.querySelector('.item-satuan-lbl').textContent = 'sat';
+                rowEl.querySelector('.item-qty-input').value = 1;
+                rowEl.querySelector('.item-harga-input').value = 0;
+                hitungTotalBelanja();
+                return;
+            }
+            document.getElementById(rowId).remove();
+            hitungTotalBelanja();
+        }
+
+        function hitungTotalBelanja() {
+            let total = 0;
+            document.querySelectorAll('.belanja-item-row').forEach(row => {
+                const qty = Number(row.querySelector('.item-qty-input').value) || 0;
+                const harga = Number(row.querySelector('.item-harga-input').value) || 0;
+                total += qty * harga;
+            });
+            document.getElementById('blj-grand-total').textContent = formatRp(total);
+            return total;
+        }
+
+        async function simpanTransaksiBelanja(e) {
+            e.preventDefault();
+            const items = [];
+            document.querySelectorAll('.belanja-item-row').forEach(row => {
+                const barangId = Number(row.querySelector('.item-barang-id').value);
+                const qty = Number(row.querySelector('.item-qty-input').value);
+                const harga = Number(row.querySelector('.item-harga-input').value);
+                if (barangId && qty > 0) {
+                    items.push({
+                        barang_id: barangId,
+                        item_id: barangId,
+                        jumlah: qty,
+                        harga_satuan: harga
+                    });
+                }
+            });
+            
+            if (!items.length) {
+                alert('Pilih minimal 1 barang melalui kolom pencarian.');
+                document.getElementById('blj-quick-search').focus();
+                return;
+            }
+
+            const total = hitungTotalBelanja();
+            const statusVal = document.getElementById('blj-status').value;
+            const jtVal = document.getElementById('blj-jatuh-tempo').value;
+            const tglVal = document.getElementById('blj-tanggal').value;
+
+            const btn = document.getElementById('btn-simpan-belanja');
+            btn.disabled = true;
+
+            const { error } = await tpmSupabase.rpc('simpan_transaksi_pembelian', {
+                p_tanggal: new Date(`${tglVal}T12:00:00`).toISOString(),
+                p_supplier_id: null,
+                p_nama_pemasok: document.getElementById('blj-nama-pemasok').value.trim(),
+                p_total: total,
+                p_status: statusVal,
+                p_jatuh_tempo: statusVal === 'belum_lunas' && jtVal ? jtVal : null,
+                p_catatan: null,
+                p_items: items
+            });
+
+            btn.disabled = false;
+            if (error) {
+                alert('Gagal menyimpan pembelian: ' + error.message);
+                return;
+            }
+
+            $('#modalBelanja').modal('hide');
+            await fetchBelanja();
+        }
+
+        document.addEventListener('DOMContentLoaded', initBelanjaPage);
+    </script>
+</body>
+</html>

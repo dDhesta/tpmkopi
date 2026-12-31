@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Teras Putro Mapan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="auth-page">
+
+  <div class="auth-card">
+    <div class="auth-logo-wrapper">
+      <img src="assets/img/tpmfinal1.webp" alt="Logo Teras Putro Mapan">
+    </div>
+
+    <h1 class="auth-title">Register</h1>
+
+    <div id="alertBox" class="auth-alert"></div>
+
+    <form id="registerForm">
+      <div class="auth-form-group">
+        <label for="username">Username :</label>
+        <input type="text" id="username" name="username" placeholder="Username" required autocomplete="username">
+      </div>
+
+      <div class="auth-form-group">
+        <label for="email">Email :</label>
+        <input type="email" id="email" name="email" placeholder="Email" required autocomplete="email">
+      </div>
+
+      <div class="auth-form-group">
+        <label for="password">Password :</label>
+        <div class="password-wrapper">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Min. 8 karakter (huruf dan angka)"
+            minlength="8"
+            pattern="(?=.*[a-z])(?=.*\d).{8,}"
+            title="Minimal 8 karakter dengan kombinasi huruf dan angka"
+            required
+            autocomplete="new-password"
+          >
+          <button type="button" class="toggle-password-btn" id="togglePassword" aria-label="Tampilkan password">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="registerBtn" class="auth-btn">Register</button>
+    </form>
+
+    <div class="auth-footer-link">
+      Sudah punya akun? <a href="index.html">Log in</a>
+    </div>
+  </div>
+
+  <!-- POPUP REGISTRASI BERHASIL -->
+  <div id="successPopup" class="auth-popup-overlay" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+    <div class="auth-popup-box">
+      <h3 id="popupTitle"><i class="fas fa-check-circle"></i> Registrasi Berhasil</h3>
+      <p id="popupMessage">Akun kamu berhasil dibuat. Silakan cek kotak masuk email untuk verifikasi sebelum login.</p>
+      <button type="button" id="popupOkBtn" class="auth-btn" disabled>OK (5)</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://pxtuvkpyyzujzeiywour.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_47_TljLIRHGE4jgMfdObVg_l47vt2wH';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const registerForm = document.getElementById('registerForm');
+    const registerBtn = document.getElementById('registerBtn');
+    const alertBox = document.getElementById('alertBox');
+    const passwordInput = document.getElementById('password');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+
+    const successPopup = document.getElementById('successPopup');
+    const popupMessage = document.getElementById('popupMessage');
+    const popupOkBtn = document.getElementById('popupOkBtn');
+
+    // Toggle ikon mata password
+    togglePasswordBtn.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      togglePasswordBtn.innerHTML = isHidden
+        ? '<i class="fas fa-eye-slash"></i>'
+        : '<i class="fas fa-eye"></i>';
+    });
+
+    function showAlert(message, type = 'error') {
+      alertBox.textContent = message;
+      alertBox.className = `auth-alert ${type}`;
+      alertBox.style.display = 'block';
+    }
+
+    function showSuccessPopup(message) {
+      popupMessage.textContent = message;
+      successPopup.classList.add('show');
+
+      let countdown = 5;
+      popupOkBtn.disabled = true;
+      popupOkBtn.textContent = `OK (${countdown})`;
+
+      const timer = setInterval(() => {
+        countdown -= 1;
+        if (countdown <= 0) {
+          clearInterval(timer);
+          popupOkBtn.disabled = false;
+          popupOkBtn.textContent = 'OK';
+        } else {
+          popupOkBtn.textContent = `OK (${countdown})`;
+        }
+      }, 1000);
+    }
+
+    popupOkBtn.addEventListener('click', () => {
+      window.location.href = 'index.html';
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.style.display = 'none';
+
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = passwordInput.value;
+
+      // Validasi kombinasi password: min 8 karakter, huruf dan angka
+      const passwordRegex = /^(?=.*[a-z])(?=.*\d).{8,}$/;
+      if (!passwordRegex.test(password)) {
+        showAlert('Password harus minimal 8 karakter dan mengandung kombinasi huruf dan angka.', 'error');
+        return;
+      }
+
+      registerBtn.disabled = true;
+      registerBtn.textContent = 'Mendaftarkan...';
+
+      try {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            data: {
+              username: username,
+              role: 'customer'
+            }
+          }
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        registerForm.reset();
+        registerBtn.disabled = false;
+        registerBtn.textContent = 'Register';
+
+        const pesan = (data.user && data.session)
+          ? 'Registrasi berhasil! Akun kamu sudah aktif, silakan lanjut ke halaman login.'
+          : 'Registrasi berhasil! Silakan cek kotak masuk email kamu untuk verifikasi sebelum login.';
+
+        showSuccessPopup(pesan);
+
+      } catch (err) {
+        showAlert('Gagal mendaftar: ' + err.message, 'error');
+        registerBtn.disabled = false;
+        registerBtn.textContent = 'Register';
+      }
+    });
+  </script>
+
+</body>
+</html>

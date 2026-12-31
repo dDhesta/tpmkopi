@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stok Barang - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+    <div id="tpm-header-slot"></div>
+    <div id="sidebar-overlay"></div>
+
+    <div class="d-flex" id="wrapper">
+        <aside id="sidebar-wrapper"></aside>
+
+        <main id="page-content-wrapper" class="w-100">
+            <div class="container-fluid p-3 p-md-4">
+
+                <!-- Header Halaman & Tombol Aksi -->
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                            MANAJEMEN STOK BARANG
+                        </h4>
+                        <small class="text-muted">Kelola persediaan produk kasir, bahan baku, dan penyesuaian stok manual</small>
+                    </div>
+                    <div class="d-flex flex-wrap tpm-action-group">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="bukaModalRiwayatGlobal()">
+                            <i class="fas fa-history mr-1"></i> Riwayat Stok
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm font-weight-bold" onclick="bukaModalBarang()">
+                            <i class="fas fa-plus mr-1"></i> Tambah Barang
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card Daftar Stok -->
+                <div class="card border-0 shadow-sm rounded-lg">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-4 mb-2 mb-md-0">
+                                <div class="input-group input-group-sm">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                                    </div>
+                                    <input id="search-input" type="text" class="form-control border-left-0" placeholder="Cari kode atau nama barang..." oninput="resetDanRenderStok()" />
+                                </div>
+                            </div>
+                            <div class="col-md-4 col-sm-6 mb-2 mb-sm-0">
+                                <select id="filter-kategori" class="custom-select custom-select-sm" onchange="resetDanRenderStok()">
+                                    <option value="all">Semua Kategori</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 col-sm-6">
+                                <select id="filter-status" class="custom-select custom-select-sm" onchange="resetDanRenderStok()">
+                                    <option value="all">Semua Status Stok</option>
+                                    <option value="Stok Aman">Stok Aman</option>
+                                    <option value="Stok Menipis">Stok Menipis</option>
+                                    <option value="Stok Habis">Stok Habis</option>
+                                    <option value="Stok Inactive">Tidak Aktif</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Kode</th>
+                                    <th>Nama Barang</th>
+                                    <th>Kategori</th>
+                                    <th class="text-right">Harga Beli</th>
+                                    <th class="text-right">Harga Jual</th>
+                                    <th>Stok</th>
+                                    <th>Min.</th>
+                                    <th>Status</th>
+                                    <th class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-stok">
+                                <tr><td colspan="9" class="text-center text-muted py-4">Memuat data stok...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center py-2">
+                        <small id="stok-page-info" class="text-muted mb-2 mb-sm-0">Menampilkan 0 data</small>
+                        <nav aria-label="Navigasi halaman stok">
+                            <ul id="stok-pagination" class="pagination pagination-sm mb-0"></ul>
+                        </nav>
+                    </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL TAMBAH / EDIT BARANG -->
+    <div class="modal fade" id="modalBarang" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form id="form-barang" class="modal-content" onsubmit="simpanBarang(event)">
+                <div class="modal-header bg-primary text-white">
+                    <h6 id="modalBarangTitle" class="modal-title font-weight-bold">Tambah Barang Baru</h6>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="barang-id" />
+                    <div class="form-row">
+                        <div class="form-group col-md-5">
+                            <label class="small font-weight-bold">Kode Barang</label>
+                            <input type="text" id="barang-kode" class="form-control form-control-sm" placeholder="Opsional (cth: KP-01)" />
+                        </div>
+                        <div class="form-group col-md-7">
+                            <label class="small font-weight-bold">Nama Barang <span class="text-danger">*</span></label>
+                            <input type="text" id="barang-nama" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Kategori</label>
+                            <select id="barang-kategori" class="form-control form-control-sm">
+                                <option value="">-- Tanpa Kategori --</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Satuan <span class="text-danger">*</span></label>
+                            <select id="barang-satuan" class="form-control form-control-sm" required>
+                                <option value="pcs">pcs</option>
+                                <option value="sachet">sachet</option>
+                                <option value="butir">butir</option>
+                                <option value="buah">buah</option>
+                                <option value="galon">galon</option>
+                                <option value="kg">kg</option>
+                                <option value="liter">liter</option>
+                                <option value="tabung">tabung</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Harga Beli (Rp)</label>
+                            <input type="number" id="barang-harga-beli" class="form-control form-control-sm" min="0" value="0" step="100" required />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Harga Jual (Rp)</label>
+                            <input type="number" id="barang-harga-jual" class="form-control form-control-sm" min="0" value="0" step="100" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6" id="group-stok-awal">
+                            <label class="small font-weight-bold">Stok Awal</label>
+                            <input type="number" id="barang-stok" class="form-control form-control-sm" step="0.01" min="0" value="0" required />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Stok Minimum</label>
+                            <input type="number" id="barang-stok-min" class="form-control form-control-sm" step="0.01" min="0" value="5" required />
+                        </div>
+                    </div>
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" id="barang-dijual" checked />
+                        <label class="custom-control-label small" for="barang-dijual">Tampilkan di Menu Kasir (Produk Dijual)</label>
+                    </div>
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" class="custom-control-input" id="barang-aktif" checked />
+                        <label class="custom-control-label small" for="barang-aktif">Status Barang Aktif</label>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" id="btn-simpan-barang" class="btn btn-success btn-sm font-weight-bold">Simpan Barang</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL PENYESUAIAN STOK MANUAL -->
+    <div class="modal fade" id="modalAdjustStok" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-sm" role="document">
+            <form class="modal-content" onsubmit="simpanPenyesuaianStok(event)">
+                <div class="modal-header bg-primary text-white">
+                    <h6 class="modal-title font-weight-bold">Penyesuaian Stok Manual</h6>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="adj-barang-id" />
+                    <div class="mb-2">
+                        <div class="small text-muted">Nama Barang</div>
+                        <div id="adj-nama-barang" class="font-weight-bold text-dark">-</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="small text-muted">Stok Tercatat Saat Ini</div>
+                        <div id="adj-stok-lama" class="font-weight-bold text-primary">0</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="small font-weight-bold">Stok Aktual Baru <span class="text-danger">*</span></label>
+                        <input type="number" id="adj-stok-baru" class="form-control form-control-sm" step="0.01" min="0" required />
+                        <small class="text-muted">Mendukung desimal (cth: 0.5)</small>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold">Keterangan / Alasan <span class="text-danger">*</span></label>
+                            <select id="adj-keterangan" class="form-control form-control-sm" required>
+                                <option value="pemakaian dapur">Pemakaian dapur</option>
+                                <option value="stok opname">Stok opname</option>
+                            </select>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger tn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" id="btn-simpan-adj" class="btn btn-warning btn-sm font-weight-bold">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL RIWAYAT PERUBAHAN STOK -->
+    <div class="modal fade" id="modalRiwayatStok" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h6 id="modalRiwayatStokTitle" class="modal-title font-weight-bold">Riwayat Perubahan Stok</h6>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body table-responsive p-0">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th class="text-center" style="width: 45px;">No.</th>
+                                <th>Waktu</th>
+                                <th>Barang</th>
+                                <th>Sebelum &rarr; Sesudah</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-log-stok"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+        let semuaDataStok = [];
+        let daftarKategori = [];
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 25;
+
+        function hitungStatusStok(item) {
+            if (item.aktif === false) return 'Stok Inactive';
+            if (Number(item.stok) <= 0) return 'Stok Habis';
+            if (Number(item.stok) <= Number(item.stok_minimum)) return 'Stok Menipis';
+            return 'Stok Aman';
+        }
+
+        async function initStokPage() {
+            const [resKat, resBrg] = await Promise.all([
+                tpmSupabase.from('kategori_barang').select('id, nama_kategori').order('nama_kategori'),
+                tpmSupabase
+                    .from('barang')
+                    .select('id, kode_barang, nama_barang, kategori_id, harga_beli, harga_jual, stok, stok_minimum, satuan, aktif, dijual, kategori_barang(nama_kategori)')
+                    .order('kode_barang', { ascending: true })
+            ]);
+
+            if (!resKat.error && resKat.data) {
+                daftarKategori = resKat.data;
+                const filterSel = document.getElementById('filter-kategori');
+                const formSel = document.getElementById('barang-kategori');
+                filterSel.innerHTML = '<option value="all">Semua Kategori</option>';
+                formSel.innerHTML = '<option value="">-- Tanpa Kategori --</option>';
+                daftarKategori.forEach(k => {
+                    filterSel.innerHTML += `<option value="${k.id}">${k.nama_kategori}</option>`;
+                    formSel.innerHTML += `<option value="${k.id}">${k.nama_kategori}</option>`;
+                });
+            }
+
+            if (resBrg.error) {
+                document.getElementById('tbody-stok').innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Gagal memuat data: ${resBrg.error.message}</td></tr>`;
+                return;
+            }
+
+            semuaDataStok = (resBrg.data || []).map(row => ({
+                ...row,
+                nama_kategori: row.kategori_barang ? row.kategori_barang.nama_kategori : 'Tanpa Kategori',
+                status_stok: hitungStatusStok(row)
+            }));
+
+            renderStok();
+        }
+
+        function resetDanRenderStok() {
+            currentPage = 1;
+            renderStok();
+        }
+
+        function renderStok() {
+            const tbody = document.getElementById('tbody-stok');
+            const statusFilter = document.getElementById('filter-status').value;
+            const katFilter = document.getElementById('filter-kategori').value;
+            const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const hasil = semuaDataStok.filter(row => {
+                const cocokStatus = statusFilter === 'all' || row.status_stok === statusFilter;
+                const cocokKat = katFilter === 'all' || String(row.kategori_id) === String(katFilter);
+                const cocokCari = !keyword ||
+                    (row.nama_barang && row.nama_barang.toLowerCase().includes(keyword)) ||
+                    (row.kode_barang && row.kode_barang.toLowerCase().includes(keyword));
+                return cocokStatus && cocokKat && cocokCari;
+            });
+
+            const totalItems = hasil.length;
+            const totalPages = Math.max(Math.ceil(totalItems / ITEMS_PER_PAGE), 1);
+            currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+            const pageData = hasil.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            document.getElementById('stok-page-info').textContent = totalItems
+                ? `Menampilkan ${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, totalItems)} dari ${totalItems} barang`
+                : 'Tidak ada data barang';
+
+            const pagBox = document.getElementById('stok-pagination');
+            if (totalPages <= 1) {
+                pagBox.innerHTML = '';
+            } else {
+                const maxVisible = 5;
+                let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+                let endPage = startPage + maxVisible - 1;
+
+                if (endPage > totalPages) {
+                    endPage = totalPages;
+                    startPage = Math.max(1, endPage - maxVisible + 1);
+                }
+
+                let pagHtml = `
+                    <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${currentPage === 1 ? '' : `gantiHalaman(${currentPage - 1})`}"><<</a>
+                    </li>`;
+
+                for (let i = startPage; i <= endPage; i++) {
+                    pagHtml += `
+                        <li class="page-item ${i === currentPage ? 'active' : ''}">
+                            <a class="page-link" href="javascript:void(0)" onclick="gantiHalaman(${i})">${i}</a>
+                        </li>`;
+                }
+
+                pagHtml += `
+                    <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${currentPage === totalPages ? '' : `gantiHalaman(${currentPage + 1})`}">>></a>
+                    </li>`;
+
+                pagBox.innerHTML = pagHtml;
+            }
+
+            if (!pageData.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Data stok tidak ditemukan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = pageData.map(row => {
+                const badgeClass = row.status_stok === 'Stok Aman' ? 'badge-aman'
+                    : row.status_stok === 'Stok Menipis' ? 'badge-menipis'
+                    : row.status_stok === 'Stok Habis' ? 'badge-habis' : 'badge-inactive';
+
+                const labelTipe = row.dijual === false
+                    ? `<span class="badge badge-light border text-muted ml-1">Bahan Baku</span>`
+                    : '';
+
+                return `
+                    <tr>
+                        <td class="text-muted font-weight-bold">${row.kode_barang || '-'}</td>
+                        <td>
+                            <div class="font-weight-bold text-dark">${row.nama_barang} ${labelTipe}</div>
+                        </td>
+                        <td>${row.nama_kategori}</td>
+                        <td class="text-right">${formatRp(row.harga_beli)}</td>
+                        <td class="text-right">${formatRp(row.harga_jual)}</td>
+                        <td><strong>${Number(row.stok)}</strong> ${row.satuan || 'pcs'}</td>
+                        <td>${Number(row.stok_minimum)} ${row.satuan || 'pcs'}</td>
+                        <td><span class="badge badge-pill px-2 py-1 ${badgeClass}">${row.status_stok}</span></td>
+                        <td class="text-center text-nowrap">
+                            <button type="button" class="btn btn-xs btn-outline-warning py-0 px-2" title="Sesuaikan Stok" onclick="bukaModalAdjust(${row.id})">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" title="Edit Barang" onclick="bukaModalBarang(${row.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" title="Hapus Barang" onclick="hapusBarang(${row.id}, '${row.nama_barang.replace(/'/g, "\\'")}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function gantiHalaman(page) {
+            currentPage = page;
+            renderStok();
+        }
+
+        // ==========================================
+        // CRUD BARANG (CREATE & UPDATE)
+        // ==========================================
+        function bukaModalBarang(id = null) {
+            document.getElementById('form-barang').reset();
+            document.getElementById('barang-id').value = '';
+            document.getElementById('group-stok-awal').style.display = 'block';
+            document.getElementById('modalBarangTitle').textContent = 'Tambah Barang Baru';
+
+            if (id) {
+                const item = semuaDataStok.find(b => Number(b.id) === Number(id));
+                if (!item) return;
+                document.getElementById('modalBarangTitle').textContent = 'Edit Data Barang';
+                document.getElementById('barang-id').value = item.id;
+                document.getElementById('barang-kode').value = item.kode_barang || '';
+                document.getElementById('barang-nama').value = item.nama_barang;
+                document.getElementById('barang-kategori').value = item.kategori_id || '';
+                document.getElementById('barang-satuan').value = item.satuan || 'pcs';
+                document.getElementById('barang-harga-beli').value = item.harga_beli;
+                document.getElementById('barang-harga-jual').value = item.harga_jual;
+                document.getElementById('barang-stok-min').value = item.stok_minimum;
+                document.getElementById('barang-dijual').checked = item.dijual !== false;
+                document.getElementById('barang-aktif').checked = item.aktif !== false;
+                document.getElementById('group-stok-awal').style.display = 'none';
+            }
+            $('#modalBarang').modal('show');
+        }
+
+        async function simpanBarang(e) {
+            e.preventDefault();
+            const id = document.getElementById('barang-id').value;
+            const kodeVal = document.getElementById('barang-kode').value.trim();
+            const katVal = document.getElementById('barang-kategori').value;
+
+            const payload = {
+                kode_barang: kodeVal ? kodeVal : null,
+                nama_barang: document.getElementById('barang-nama').value.trim(),
+                kategori_id: katVal ? Number(katVal) : null,
+                satuan: document.getElementById('barang-satuan').value,
+                harga_beli: Number(document.getElementById('barang-harga-beli').value) || 0,
+                harga_jual: Number(document.getElementById('barang-harga-jual').value) || 0,
+                stok_minimum: Number(document.getElementById('barang-stok-min').value) || 0,
+                dijual: document.getElementById('barang-dijual').checked,
+                aktif: document.getElementById('barang-aktif').checked,
+                updated_at: new Date().toISOString()
+            };
+
+            const btn = document.getElementById('btn-simpan-barang');
+            btn.disabled = true;
+            btn.textContent = 'Menyimpan...';
+
+            try {
+                let res;
+                if (id) {
+                    res = await tpmSupabase
+                        .from('barang')
+                        .update(payload)
+                        .eq('id', Number(id))
+                        .select();
+                } else {
+                    payload.stok = Number(document.getElementById('barang-stok').value) || 0;
+                    res = await tpmSupabase
+                        .from('barang')
+                        .insert(payload)
+                        .select();
+                }
+
+                if (res.error) {
+                    throw new Error(res.error.message);
+                }
+                if (!res.data || res.data.length === 0) {
+                    throw new Error('Perubahan ditolak database (periksa kebijakan RLS/izin akun login Anda).');
+                }
+
+                $('#modalBarang').modal('hide');
+                await reloadDataBarang();
+            } catch (err) {
+                alert('Gagal menyimpan barang: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Simpan Barang';
+            }
+        }
+
+        // ==========================================
+        // CRUD BARANG (DELETE)
+        // ==========================================
+        async function hapusBarang(id, nama) {
+            if (!confirm(`Hapus barang "${nama}"? Jika sudah pernah digunakan dalam transaksi, disarankan menonaktifkannya lewat tombol Edit.`)) {
+                return;
+            }
+            const res = await tpmSupabase
+                .from('barang')
+                .delete()
+                .eq('id', Number(id))
+                .select();
+
+            if (res.error) {
+                alert('Tidak dapat menghapus barang (kemungkinan sudah terikat transaksi): ' + res.error.message);
+                return;
+            }
+            if (!res.data || res.data.length === 0) {
+                alert('Penghapusan ditolak database (periksa kebijakan RLS/izin akun login Anda).');
+                return;
+            }
+            await reloadDataBarang();
+        }
+
+        // ==========================================
+        // PENYESUAIAN STOK MANUAL (DIRECT UPDATE + LOG)
+        // ==========================================
+        function bukaModalAdjust(id) {
+            const item = semuaDataStok.find(b => Number(b.id) === Number(id));
+            if (!item) return;
+            document.getElementById('adj-barang-id').value = item.id;
+            document.getElementById('adj-nama-barang').textContent = item.nama_barang;
+            document.getElementById('adj-stok-lama').textContent = `${item.stok} ${item.satuan}`;
+            document.getElementById('adj-stok-baru').value = item.stok;
+            document.getElementById('adj-keterangan').value = '';
+            $('#modalAdjustStok').modal('show');
+        }
+
+        async function simpanPenyesuaianStok(e) {
+            e.preventDefault();
+            const barangId = Number(document.getElementById('adj-barang-id').value);
+            const stokBaru = Number(document.getElementById('adj-stok-baru').value);
+            const keterangan = document.getElementById('adj-keterangan').value.trim();
+
+            const itemLama = semuaDataStok.find(b => Number(b.id) === barangId);
+            const stokLama = itemLama ? Number(itemLama.stok) : 0;
+            const selisih = stokBaru - stokLama;
+
+            const btn = document.getElementById('btn-simpan-adj');
+            btn.disabled = true;
+            btn.textContent = 'Menyimpan...';
+
+            try {
+                // Coba panggil RPC terlebih dahulu
+                const rpcRes = await tpmSupabase.rpc('penyesuaian_stok_manual', {
+                    p_barang_id: barangId,
+                    p_stok_baru: stokBaru,
+                    p_keterangan: keterangan
+                });
+
+                // Jika RPC gagal karena skema kolom database berbeda, jalankan update langsung ke tabel barang
+                if (rpcRes.error) {
+                    const updRes = await tpmSupabase
+                        .from('barang')
+                        .update({
+                            stok: stokBaru,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', barangId)
+                        .select();
+
+                    if (updRes.error) {
+                        throw new Error(updRes.error.message);
+                    }
+                    if (!updRes.data || updRes.data.length === 0) {
+                        throw new Error('Update stok ditolak database (periksa kebijakan RLS/izin akun Anda).');
+                    }
+
+                    // Catat riwayat stok secara langsung (abaikan error jika struktur kolom log belum disesuaikan)
+                    await tpmSupabase.from('stock_logs').insert({
+                        barang_id: barangId,
+                        tipe: 'penyesuaian',
+                        perubahan: selisih,
+                        stok_sebelum: stokLama,
+                        stok_sesudah: stokBaru,
+                        keterangan: keterangan
+                    });
+                }
+
+                $('#modalAdjustStok').modal('hide');
+                await reloadDataBarang();
+            } catch (err) {
+                alert('Gagal menyesuaikan stok: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Simpan Perubahan';
+            }
+        }
+
+        async function bukaModalRiwayatGlobal() {
+            document.getElementById('modalRiwayatStokTitle').textContent = 'Riwayat Perubahan Stok';
+            $('#modalRiwayatStok').modal('show');
+            await muatLogStok(null);
+        }
+
+        async function muatLogStok(barangId) {
+            const tbody = document.getElementById('tbody-log-stok');
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Memuat log stok...</td></tr>`;
+
+            let query = tpmSupabase
+                .from('stock_logs')
+                .select('*')
+                .order('created_at', { ascending: false })
+                .limit(20);
+
+            if (barangId) {
+                query = query.eq('barang_id', Number(barangId));
+            }
+
+            const { data, error } = await query;
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">Gagal memuat log: ${error.message}</td></tr>`;
+                return;
+            }
+            if (!data || !data.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Belum ada catatan perubahan stok.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.map((log, index) => {
+                const refId = log.barang_id ?? log.product_id ?? log.item_id;
+                const brgObj = semuaDataStok.find(b => Number(b.id) === Number(refId));
+                const namaBrg = brgObj ? brgObj.nama_barang : (refId ? `Barang #${refId}` : '-');
+
+                return `
+                    <tr>
+                        <td class="text-center small text-muted">${index + 1}</td>
+                        <td><small>${new Date(log.created_at).toLocaleString('id-ID')}</small></td>
+                        <td class="font-weight-bold small">${namaBrg}</td>
+                        <td class="text-center small">${log.stok_sebelum ?? '-'} &rarr; <strong>${log.stok_sesudah ?? '-'}</strong></td>
+                        <td><small class="text-muted">${log.keterangan || '-'}</small></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function reloadDataBarang() {
+            const { data, error } = await tpmSupabase
+                .from('barang')
+                .select('id, kode_barang, nama_barang, kategori_id, harga_beli, harga_jual, stok, stok_minimum, satuan, aktif, dijual, kategori_barang(nama_kategori)')
+                .order('kode_barang', { ascending: true });
+
+            if (error) {
+                alert('Gagal menyegarkan data: ' + error.message);
+                return;
+            }
+
+            semuaDataStok = (data || []).map(row => ({
+                ...row,
+                nama_kategori: row.kategori_barang ? row.kategori_barang.nama_kategori : 'Tanpa Kategori',
+                status_stok: hitungStatusStok(row)
+            }));
+            renderStok();
+        }
+
+        document.addEventListener('DOMContentLoaded', initStokPage);
+    </script>
+</body>
+</html>

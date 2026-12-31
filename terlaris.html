@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Produk Terlaris - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+    <div id="tpm-header-slot"></div>
+    <div id="sidebar-overlay"></div>
+
+    <div class="d-flex" id="wrapper">
+        <aside id="sidebar-wrapper"></aside>
+
+        <main id="page-content-wrapper" class="w-100">
+            <div class="container-fluid p-3 p-md-4">
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                            LAPORAN PRODUK TERLARIS
+                        </h4>
+                        <small class="text-muted">Peringkat menu angkringan berdasarkan volume penjualan dan omzet tertinggi</small>
+                    </div>
+                    <div class="d-flex flex-wrap tpm-action-group">
+                        <button type="button" class="btn btn-success btn-sm font-weight-bold" onclick="exportExcelTerlaris()">
+                            <i class="fas fa-file-excel mr-1"></i> Ekspor Excel
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm font-weight-bold" onclick="exportPDFTerlaris()">
+                            <i class="fas fa-file-pdf mr-1"></i> Ekspor PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-lg">
+                    <div class="card-header bg-white border-bottom py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center">
+                        <div>
+                            <h6 class="font-weight-bold text-dark mb-0">Peringkat Penjualan Produk</h6>
+                            <small class="text-muted">Data aktual akumulasi transaksi selesai</small>
+                        </div>
+                        <div class="input-group input-group-sm mt-2 mt-sm-0" style="max-width: 280px;">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                            </div>
+                            <input id="search-input" type="text" class="form-control border-left-0" placeholder="Cari produk terlaris..." oninput="resetDanRenderTerlaris()" />
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th style="width: 100px;">Peringkat</th>
+                                    <th>Nama Produk</th>
+                                    <th>Total Terjual</th>
+                                    <th class="text-right pr-4">Total Pendapatan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-terlaris">
+                                <tr><td colspan="4" class="text-center text-muted py-4">Memuat data produk terlaris...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center py-2">
+                        <small id="terlaris-page-info" class="text-muted mb-2 mb-sm-0">Menampilkan 0 data</small>
+                        <nav aria-label="Navigasi halaman produk terlaris">
+                            <ul id="terlaris-pagination" class="pagination pagination-sm mb-0"></ul>
+                        </nav>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+        let dataTerlaris = [];
+        let filteredTerlaris = [];
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 15;
+
+        async function fetchTerlaris() {
+            const tbody = document.getElementById('tbody-terlaris');
+            const { data, error } = await tpmSupabase
+                .from('produk_terlaris')
+                .select('*');
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-4">Gagal memuat data: ${error.message}</td></tr>`;
+                return;
+            }
+
+            dataTerlaris = data || [];
+            resetDanRenderTerlaris();
+        }
+
+        function resetDanRenderTerlaris() {
+            currentPage = 1;
+            renderTerlaris();
+        }
+
+        function gantiHalamanTerlaris(page) {
+            currentPage = page;
+            renderTerlaris();
+        }
+
+        function renderTerlaris() {
+            const tbody = document.getElementById('tbody-terlaris');
+            const infoEl = document.getElementById('terlaris-page-info');
+            const pagBox = document.getElementById('terlaris-pagination');
+            const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+
+            filteredTerlaris = dataTerlaris.filter(row => {
+                const nama = (row.nama_barang || '').toLowerCase();
+                return !keyword || nama.includes(keyword);
+            });
+
+            const totalItems = filteredTerlaris.length;
+            if (!totalItems) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">Belum ada data penjualan produk.</td></tr>`;
+                infoEl.textContent = 'Menampilkan 0 data';
+                pagBox.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.max(Math.ceil(totalItems / ITEMS_PER_PAGE), 1);
+            currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+            const pageData = filteredTerlaris.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            infoEl.textContent = `Menampilkan ${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, totalItems)} dari ${totalItems} produk`;
+
+            if (totalPages <= 1) {
+                pagBox.innerHTML = '';
+            } else {
+                const maxVisible = 5;
+                let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+                let endPage = startPage + maxVisible - 1;
+
+                if (endPage > totalPages) {
+                    endPage = totalPages;
+                    startPage = Math.max(1, endPage - maxVisible + 1);
+                }
+
+                let pagHtml = `
+                    <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${currentPage === 1 ? '' : `gantiHalamanTerlaris(${currentPage - 1})`}"><<</a>
+                    </li>`;
+
+                for (let i = startPage; i <= endPage; i++) {
+                    pagHtml += `
+                        <li class="page-item ${i === currentPage ? 'active' : ''}">
+                            <a class="page-link" href="javascript:void(0)" onclick="gantiHalamanTerlaris(${i})">${i}</a>
+                        </li>`;
+                }
+
+                pagHtml += `
+                    <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${currentPage === totalPages ? '' : `gantiHalamanTerlaris(${currentPage + 1})`}">>></a>
+                    </li>`;
+
+                pagBox.innerHTML = pagHtml;
+            }
+
+            tbody.innerHTML = pageData.map((row, idx) => {
+                const rank = startIdx + idx;
+                const qty = Number(row.total_terjual ?? row.jumlah_terjual ?? 0);
+                const omzet = Number(row.total_pendapatan ?? row.total_omzet ?? 0);
+                const badgeClass = rank === 0 ? 'badge-warning text-dark'
+                    : rank === 1 ? 'badge-secondary'
+                    : rank === 2 ? 'badge-info' : 'badge-primary';
+
+                return `
+                    <tr>
+                        <td><span class="badge ${badgeClass} px-2 py-1">#${rank + 1}</span></td>
+                        <td class="font-weight-bold text-dark">${row.nama_barang}</td>
+                        <td><strong>${qty}</strong> ${row.satuan || 'pcs'}</td>
+                        <td class="text-right font-weight-bold text-primary pr-4">${formatRp(omzet)}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function exportExcelTerlaris() {
+            if (!filteredTerlaris.length) return alert('Tidak ada data untuk diekspor.');
+            const rows = filteredTerlaris.map((r, i) => ({
+                'Peringkat': i + 1,
+                'Nama Produk': r.nama_barang,
+                'Total Terjual': Number(r.total_terjual ?? r.jumlah_terjual ?? 0),
+                'Satuan': r.satuan || 'pcs',
+                'Total Pendapatan (Rp)': Number(r.total_pendapatan ?? r.total_omzet ?? 0)
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Produk Terlaris');
+            XLSX.writeFile(wb, `Produk_Terlaris_TPMKopi_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function exportPDFTerlaris() {
+            if (!filteredTerlaris.length) return alert('Tidak ada data untuk diekspor.');
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(14);
+            doc.text('TERAS PUTRO MAPAN (TPMKopi)', 14, 16);
+            doc.setFontSize(10);
+            doc.text('Laporan Peringkat Produk Terlaris', 14, 22);
+
+            doc.autoTable({
+                startY: 28,
+                head: [['Peringkat', 'Nama Produk', 'Total Terjual', 'Total Pendapatan']],
+                body: filteredTerlaris.map((r, i) => [
+                    `#${i + 1}`,
+                    r.nama_barang,
+                    `${Number(r.total_terjual ?? r.jumlah_terjual ?? 0)} ${r.satuan || 'pcs'}`,
+                    formatRp(r.total_pendapatan ?? r.total_omzet ?? 0)
+                ]),
+                theme: 'grid',
+                headStyles: { fillColor: [0, 123, 255] }
+            });
+            doc.save(`Produk_Terlaris_TPMKopi_${new Date().toISOString().split('T')[0]}.pdf`);
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchTerlaris);
+    </script>
+</body>
+</html>

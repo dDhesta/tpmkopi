@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manajemen Pengguna - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+    <div id="tpm-header-slot"></div>
+    <div id="sidebar-overlay"></div>
+
+    <div class="d-flex" id="wrapper">
+        <aside id="sidebar-wrapper"></aside>
+
+        <main id="page-content-wrapper" class="w-100">
+            <div class="container-fluid p-3 p-md-4">
+
+                <div class="mb-3">
+                    <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                        MANAJEMEN PENGGUNA & HAK AKSES
+                    </h4>
+                    <small class="text-muted">Kelola peran akun terdaftar</small>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-lg">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Terdaftar</th>
+                                    <th class="text-center">Ubah Peran</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-users">
+                                <tr><td colspan="4" class="text-center text-muted py-4">Memuat data pengguna...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+        async function loadUsers() {
+            const tbody = document.getElementById('tbody-users');
+            const { data, error } = await tpmSupabase.from('profiles').select('*').order('created_at', { ascending: false });
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-4">${error.message}</td></tr>`;
+                return;
+            }
+            if (!data || !data.length) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">Belum ada profil pengguna.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.map(u => {
+                const nama = u.full_name || u.nama || u.username || u.id;
+                const role = u.role || 'customer';
+                return `
+                    <tr>
+                        <td>
+                            <div class="font-weight-bold text-dark">${nama}</div>
+                            <small class="text-muted">${u.email || ''}</small>
+                        </td>
+                        <td><span class=" text-uppercase px-2 py-1">${role}</span></td>
+                        <td class="small text-muted">${u.created_at ? formatTgl(u.created_at) : '-'}</td>
+                        <td class="text-center">
+                            <select class="custom-select custom-select-sm w-auto" onchange="ubahRole('${u.id}', this.value)">
+                                <option value="admin" ${role === 'admin' ? 'selected' : ''}>Admin</option>
+                                <option value="customer" ${role === 'customer' ? 'selected' : ''}>Customer</option>
+                            </select>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function ubahRole(userId, newRole) {
+            const { error } = await tpmSupabase.from('profiles').update({ role: newRole }).eq('id', userId);
+            if (error) {
+                alert('Gagal memperbarui peran: ' + error.message);
+                loadUsers();
+                return;
+            }
+            loadUsers();
+        }
+
+        document.addEventListener('DOMContentLoaded', loadUsers);
+    </script>
+</body>
+</html>

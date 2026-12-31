@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log in - Teras Putro Mapan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="auth-page">
+
+  <div class="auth-card">
+    <div class="auth-logo-wrapper">
+      <img src="assets/img/tpmfinal1.webp" alt="Logo Teras Putro Mapan">
+    </div>
+
+    <h1 class="auth-title">Log in</h1>
+    <div id="alertBox" class="auth-alert"></div>
+    <form id="loginForm">
+      <div class="auth-form-group">
+        <label for="email">Email :</label>
+        <input type="email" id="email" name="email" placeholder="Masukkan Email" required autocomplete="email">
+      </div>
+
+      <div class="auth-form-group">
+        <label for="password">Password :</label>
+        <div class="password-wrapper">
+          <input type="password" id="password" name="password" placeholder="Password" required autocomplete="current-password">
+          <button type="button" class="toggle-password-btn" id="togglePassword" aria-label="Tampilkan password">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="loginBtn" class="auth-btn">Log in</button>
+    </form>
+
+    <div class="auth-footer-link">
+      Belum punya akun? <a href="register.html">Register</a>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://pxtuvkpyyzujzeiywour.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_47_TljLIRHGE4jgMfdObVg_l47vt2wH';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const alertBox = document.getElementById('alertBox');
+    const passwordInput = document.getElementById('password');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+
+    // Toggle ikon mata password
+    togglePasswordBtn.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      togglePasswordBtn.innerHTML = isHidden
+        ? '<i class="fas fa-eye-slash"></i>'
+        : '<i class="fas fa-eye"></i>';
+    });
+
+    function showAlert(message, type = 'error') {
+      alertBox.textContent = message;
+      alertBox.className = `auth-alert ${type}`;
+      alertBox.style.display = 'block';
+    }
+
+    // --- LOGIKA PEMBATASAN PERCOBAAN LOGIN (MAKS 5x, BLOKIR 30s BERKELIPATAN) ---
+    const MAX_ATTEMPTS = 5;
+    const BASE_BLOCK_SECONDS = 30;
+    const STORAGE_KEY_ATTEMPTS = 'tpm_login_attempts';
+    const STORAGE_KEY_BLOCK_UNTIL = 'tpm_login_block_until';
+    const STORAGE_KEY_BLOCK_LEVEL = 'tpm_login_block_level';
+
+    let blockTimer = null;
+
+    function getLoginState() {
+      return {
+        attempts: Number(localStorage.getItem(STORAGE_KEY_ATTEMPTS) || 0),
+        blockUntil: Number(localStorage.getItem(STORAGE_KEY_BLOCK_UNTIL) || 0),
+        blockLevel: Number(localStorage.getItem(STORAGE_KEY_BLOCK_LEVEL) || 0)
+      };
+    }
+
+    function resetLoginState() {
+      localStorage.removeItem(STORAGE_KEY_ATTEMPTS);
+      localStorage.removeItem(STORAGE_KEY_BLOCK_UNTIL);
+      localStorage.removeItem(STORAGE_KEY_BLOCK_LEVEL);
+    }
+
+    function startBlockCountdown(blockUntil) {
+      if (blockTimer) clearInterval(blockTimer);
+
+      const updateUI = () => {
+        const sisaMs = blockUntil - Date.now();
+        if (sisaMs <= 0) {
+          clearInterval(blockTimer);
+          blockTimer = null;
+          loginBtn.disabled = false;
+          loginBtn.textContent = 'Log in';
+          alertBox.style.display = 'none';
+          return;
+        }
+        const sisaDetik = Math.ceil(sisaMs / 1000);
+        loginBtn.disabled = true;
+        loginBtn.textContent = `Tunggu (${sisaDetik}s)`;
+        showAlert(`Terlalu banyak percobaan gagal. Akun diblokir sementara selama ${sisaDetik} detik.`, 'error');
+      };
+
+      updateUI();
+      blockTimer = setInterval(updateUI, 1000);
+    }
+
+    // Cek saat halaman pertama kali dimuat (tetap terblokir jika di-refresh)
+    document.addEventListener('DOMContentLoaded', () => {
+      const { blockUntil } = getLoginState();
+      if (blockUntil > Date.now()) {
+        startBlockCountdown(blockUntil);
+      }
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const state = getLoginState();
+      if (state.blockUntil > Date.now()) {
+        startBlockCountdown(state.blockUntil);
+        return;
+      }
+
+      alertBox.style.display = 'none';
+
+      const email = document.getElementById('email').value.trim();
+      const password = passwordInput.value;
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Memproses...';
+
+      try {
+        // 1. Login dengan Email & Password ke Supabase Auth
+        const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({
+          email: email,
+          password: password,
+        });
+
+        if (authError) {
+          throw new Error('Email atau password salah, atau email belum diverifikasi.');
+        }
+
+        // 2. Ambil Role dari tabel public.profiles
+        const { data: profileData, error: profileError } = await supabaseClient
+          .from('profiles')
+          .select('role')
+          .eq('id', authData.user.id)
+          .single();
+
+        if (profileError || !profileData) {
+          throw new Error('Profil pengguna tidak ditemukan.');
+        }
+
+        // Reset hitungan gagal saat login sukses
+        resetLoginState();
+
+        // 3. Redirect sesuai Role
+        if (profileData.role === 'admin') {
+          window.location.href = 'dashboard.html';
+        } else {
+          window.location.href = 'pesanan-user.html';
+        }
+
+      } catch (err) {
+        const current = getLoginState();
+        const newAttempts = current.attempts + 1;
+
+        if (newAttempts >= MAX_ATTEMPTS) {
+          const newLevel = current.blockLevel + 1;
+          const durasiDetik = BASE_BLOCK_SECONDS * Math.pow(2, newLevel - 1); // 30s, 60s, 120s, 240s, dst.
+          const newBlockUntil = Date.now() + (durasiDetik * 1000);
+
+          localStorage.setItem(STORAGE_KEY_ATTEMPTS, String(newAttempts));
+          localStorage.setItem(STORAGE_KEY_BLOCK_LEVEL, String(newLevel));
+          localStorage.setItem(STORAGE_KEY_BLOCK_UNTIL, String(newBlockUntil));
+
+          startBlockCountdown(newBlockUntil);
+        } else {
+          const sisaPercobaan = MAX_ATTEMPTS - newAttempts;
+          localStorage.setItem(STORAGE_KEY_ATTEMPTS, String(newAttempts));
+          showAlert(`${err.message} (Sisa percobaan: ${sisaPercobaan}x)`, 'error');
+          loginBtn.disabled = false;
+          loginBtn.textContent = 'Log in';
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>

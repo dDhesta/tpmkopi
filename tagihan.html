@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manajemen Tagihan - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+    <div id="tpm-header-slot"></div>
+    <div id="sidebar-overlay"></div>
+
+    <div class="d-flex" id="wrapper">
+        <aside id="sidebar-wrapper"></aside>
+
+        <main id="page-content-wrapper" class="w-100">
+            <div class="container-fluid p-3 p-md-4">
+
+                <!-- Header Halaman -->
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                            MANAJEMEN TAGIHAN & RIWAYAT PESANAN
+                        </h4>
+                        <small class="text-muted">Kelola tagihan belanja pemasok serta status & pelunasan pesanan pelanggan</small>
+                    </div>
+                    <div class="d-flex align-items-center" style="gap: 10px;">
+                        <div class="input-group input-group-sm bg-white rounded-pill border px-2 py-1 shadow-sm" style="max-width: 310px;">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-transparent border-0 text-muted"><i class="fas fa-search"></i></span>
+                            </div>
+                            <input id="search-input" type="text" class="form-control bg-transparent border-0 shadow-none" placeholder="Cari nama atau No.TRX..." oninput="resetDanRenderSemuaTab()" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Cepat Tagihan -->
+                <div class="row mb-3">
+                    <div class="col-md-6 mb-2 mb-md-0">
+                        <div class="kpi-card p-3 shadow-sm d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small font-weight-bold text-muted">TAGIHAN PEMASOK BELUM LUNAS</div>
+                                <h5 id="stat-hutang-pemasok" class="font-weight-bold text-danger mb-0">Rp 0</h5>
+                            </div>
+                            <span class="badge badge-danger px-3 py-2" id="count-hutang-pemasok">0 faktur</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="kpi-card p-3 shadow-sm d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small font-weight-bold text-muted" id="label-piutang-pelanggan">TAGIHAN PELANGGAN BELUM LUNAS</div>
+                                <h5 id="stat-piutang-pelanggan" class="font-weight-bold text-warning mb-0">Rp 0</h5>
+                            </div>
+                            <span class="badge badge-warning px-3 py-2" id="count-piutang-pelanggan">0 pesanan</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigasi Tab -->
+                <ul class="nav nav-tabs tpm-nav-tabs mb-0" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="nav-tab-pemasok" data-toggle="tab" href="#tab-pemasok" role="tab">
+                            <i class="fas fa-truck mr-1"></i> Tagihan Pemasok (Belanja)
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="nav-tab-pelanggan" data-toggle="tab" href="#tab-pelanggan" role="tab">
+                            <i class="fas fa-user-clock mr-1"></i> Tagihan & Riwayat Pelanggan
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="tab-content card border-0 shadow-sm rounded-bottom">
+                    <!-- TAB 1: TAGIHAN PEMASOK -->
+                    <div class="tab-pane fade show active" id="tab-pemasok" role="tabpanel">
+                        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                            <span class="font-weight-bold text-dark small"></span>
+                            <select id="filter-status-pemasok" class="custom-select custom-select-sm w-auto" onchange="resetDanRenderPemasok()">
+                                <option value="belum_lunas">Belum Lunas</option>
+                                <option value="lunas">Sudah Lunas</option>
+                                <option value="all">Semua</option>
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>No. Belanja</th>
+                                        <th>Nama Pemasok</th>
+                                        <th>Tgl Transaksi</th>
+                                        <th>Jatuh Tempo</th>
+                                        <th class="text-right">Nominal Tagihan</th>
+                                        <th>Status</th>
+                                        <th class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-tagihan-pemasok">
+                                    <tr><td colspan="7" class="text-center text-muted py-4">Memuat tagihan pemasok...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center py-2">
+                            <small id="pemasok-page-info" class="text-muted mb-2 mb-sm-0">Menampilkan 0 data</small>
+                            <nav aria-label="Navigasi halaman tagihan pemasok">
+                                <ul id="pemasok-pagination" class="pagination pagination-sm mb-0"></ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: TAGIHAN & RIWAYAT PELANGGAN (FULL CRUD) -->
+                    <div class="tab-pane fade" id="tab-pelanggan" role="tabpanel">
+                        <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
+                            <span class="font-weight-bold text-dark small"></span>
+                            <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                                <button type="button" id="btn-lunasi-terpilih" class="btn btn-success btn-sm font-weight-bold d-none" onclick="lunasiTerpilih()">
+                                    <i class="fas fa-check-double mr-1"></i> Lunasi Terpilih (<span id="jumlah-terpilih">0</span>)
+                                </button>
+                                <select id="filter-tanggal-pelanggan" class="custom-select custom-select-sm w-auto" onchange="resetDanRenderPelanggan()">
+                                    <option value="today">Hari Ini</option>
+                                    <option value="all" selected>Semua Tanggal</option>
+                                </select>
+                                <select id="filter-status-pelanggan" class="custom-select custom-select-sm w-auto" onchange="resetDanRenderPelanggan()">
+                                    <option value="belum_lunas">Belum Lunas (Pending)</option>
+                                    <option value="lunas">Sudah Lunas</option>
+                                    <option value="all" selected>Semua Status</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th class="text-center" style="width: 38px;">
+                                            <input type="checkbox" id="check-all-belum-lunas" title="Pilih semua yang belum lunas" onchange="togglePilihSemua(this)" />
+                                        </th>
+                                        <th>No. Transaksi</th>
+                                        <th>Pelanggan</th>
+                                        <th>Rincian Pesanan</th>
+                                        <th class="text-right">Total Tagihan</th>
+                                        <th>Status</th>
+                                        <th class="text-center">Edit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-tagihan-pelanggan">
+                                    <tr><td colspan="7" class="text-center text-muted py-4">Memuat data pesanan pelanggan...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center py-2">
+                            <small id="pelanggan-page-info" class="text-muted mb-2 mb-sm-0">Menampilkan 0 data</small>
+                            <nav aria-label="Navigasi halaman tagihan pelanggan">
+                                <ul id="pelanggan-pagination" class="pagination pagination-sm mb-0"></ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL PEMBAYARAN TAGIHAN PEMASOK -->
+    <div class="modal fade" id="modalBayarTagihan" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-sm" role="document">
+            <form class="modal-content" onsubmit="prosesPelunasanPemasok(event)">
+                <div class="modal-header bg-primary text-white">
+                    <h6 class="modal-title font-weight-bold">Catat Pembayaran Tagihan</h6>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="pay-belanja-id" />
+                    <div class="mb-2">
+                        <small class="text-muted d-block">Pemasok</small>
+                        <strong id="pay-nama-pemasok" class="text-dark">-</strong>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Total Tagihan</small>
+                        <strong id="pay-nominal-tampil" class="text-danger h6">Rp 0</strong>
+                    </div>
+                    <div class="form-group">
+                        <label class="small font-weight-bold">Tanggal Bayar <span class="text-danger">*</span></label>
+                        <input type="date" id="pay-tanggal" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="small font-weight-bold">Nominal Dibayar (Rp) <span class="text-danger">*</span></label>
+                        <input type="number" id="pay-jumlah" class="form-control form-control-sm font-weight-bold" min="1" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="small font-weight-bold">Metode Pembayaran</label>
+                        <select id="pay-metode" class="form-control form-control-sm">
+                            <option value="tunai">Tunai</option>
+                            <option value="transfer">Transfer Bank</option>
+                            <option value="qris">QRIS / E-Wallet</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold">Catatan</label>
+                        <input type="text" id="pay-catatan" class="form-control form-control-sm" placeholder="Cth: Pelunasan faktur" />
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" id="btn-simpan-bayar" class="btn btn-success btn-sm font-weight-bold">Simpan & Lunasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL PELUNASAN / EDIT STATUS PELANGGAN -->
+    <div class="modal fade" id="modalPelunasanPelanggan" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-sm" role="document">
+            <form class="modal-content" onsubmit="simpanPelunasanPelanggan(event)">
+                <div class="modal-header bg-primary text-white py-2">
+                    <h6 class="modal-title font-weight-bold">Pembayaran Pelanggan</h6>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="plg-trx-id" />
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">No. Transaksi:</span>
+                        <strong id="plg-no-trx">-</strong>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Nama Pelanggan</label>
+                        <input type="text" id="plg-nama" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="p-2 rounded bg-light border mb-2 text-center">
+                        <small class="text-muted d-block">Total Tagihan</small>
+                        <span id="plg-total-tampil" class="h5 font-weight-bold text-primary mb-0">Rp 0</span>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Metode Pembayaran</label>
+                        <select id="plg-metode" class="form-control form-control-sm" onchange="onChangeMetodePelanggan()">
+                            <option value="cash">Cash (Tunai)</option>
+                            <option value="qris">QRIS</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Uang Diterima (Rp)</label>
+                        <input type="number" id="plg-bayar" class="form-control form-control-sm font-weight-bold" min="0" oninput="hitungKembalianPelanggan()" required />
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light mb-2">
+                        <span class="small font-weight-bold text-muted">Kembalian</span>
+                        <span id="plg-kembalian" class="font-weight-bold text-success">Rp 0</span>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold mb-1">Status Transaksi</label>
+                        <select id="plg-status" class="form-control form-control-sm">
+                            <option value="selesai">Lunas (Selesai)</option>
+                            <option value="pending">Belum Lunas (Pending)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-danger btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" id="btn-simpan-plg" class="btn btn-success btn-sm font-weight-bold">
+                        <i class="fas fa-check mr-1"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+        let listTagihanPemasok = [];
+        let listTagihanPelanggan = [];
+        let selectedTrxIds = new Set();
+        let totalPiutangSemua = 0;
+        let countPiutangSemua = 0;
+        let pagePemasok = 1;
+        let pagePelanggan = 1;
+        const ITEMS_PER_PAGE = 15;
+
+        // Parse keyword pencarian agar mendukung 2 nama atau lebih dipisah koma (cth: "novan, andre")
+        function parseSearchKeywords(rawInput) {
+            return (rawInput || '')
+                .toLowerCase()
+                .split(',')
+                .map(k => k.trim())
+                .filter(k => k.length > 0);
+        }
+
+        function buatHtmlPaginationSinta(currentPage, totalPages, fnName) {
+            if (totalPages <= 1) return '';
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = startPage + maxVisible - 1;
+
+            if (endPage > totalPages) {
+                endPage = totalPages;
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+
+            let html = `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="${currentPage === 1 ? '' : `${fnName}(${currentPage - 1})`}"><<</a>
+                </li>`;
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${fnName}(${i})">${i}</a>
+                    </li>`;
+            }
+
+            html += `
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="${currentPage === totalPages ? '' : `${fnName}(${currentPage + 1})`}">>></a>
+                </li>`;
+
+            return html;
+        }
+
+        async function initTagihanPage() {
+            if (window.location.hash === '#tab-pelanggan') {
+                $('#nav-tab-pelanggan').tab('show');
+            }
+
+            await Promise.all([
+                fetchTagihanPemasok(),
+                fetchTagihanPelanggan()
+            ]);
+        }
+
+        // ==========================================
+        // 1. TAGIHAN PEMASOK
+        // ==========================================
+        async function fetchTagihanPemasok() {
+            const tbody = document.getElementById('tbody-tagihan-pemasok');
+            const { data, error } = await tpmSupabase
+                .from('belanja')
+                .select('id, tanggal, nama_pemasok, total, status, jatuh_tempo, catatan, admin_username')
+                .in('status', ['belum_lunas', 'lunas'])
+                .order('jatuh_tempo', { ascending: true, nullsFirst: false });
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Gagal memuat tagihan pemasok: ${error.message}</td></tr>`;
+                return;
+            }
+
+            listTagihanPemasok = data || [];
+            const belumLunas = listTagihanPemasok.filter(r => r.status === 'belum_lunas');
+            const totalHutang = belumLunas.reduce((s, r) => s + Number(r.total || 0), 0);
+
+            document.getElementById('stat-hutang-pemasok').textContent = formatRp(totalHutang);
+            document.getElementById('count-hutang-pemasok').textContent = `${belumLunas.length} faktur`;
+
+            resetDanRenderPemasok();
+        }
+
+        function resetDanRenderPemasok() {
+            pagePemasok = 1;
+            renderTagihanPemasok();
+        }
+
+        function gantiHalamanPemasok(page) {
+            pagePemasok = page;
+            renderTagihanPemasok();
+        }
+
+        function renderTagihanPemasok() {
+            const tbody = document.getElementById('tbody-tagihan-pemasok');
+            const statusFilter = document.getElementById('filter-status-pemasok').value;
+            const keywords = parseSearchKeywords(document.getElementById('search-input').value);
+            // <-- HAPUS adminLabel dari sini
+
+            const filtered = listTagihanPemasok.filter(r => {
+                const matchStatus = statusFilter === 'all' || r.status === statusFilter;
+                const matchText = keywords.length === 0 || keywords.some(k =>
+                    (r.nama_pemasok && r.nama_pemasok.toLowerCase().includes(k)) ||
+                    `blj-#${r.id}`.includes(k)
+                );
+                return matchStatus && matchText;
+            });
+
+            const totalItems = filtered.length;
+            const totalPages = Math.max(Math.ceil(totalItems / ITEMS_PER_PAGE), 1);
+            pagePemasok = Math.min(Math.max(pagePemasok, 1), totalPages);
+
+            const startIdx = (pagePemasok - 1) * ITEMS_PER_PAGE;
+            const pageData = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            document.getElementById('pemasok-page-info').textContent = totalItems
+                ? `Menampilkan ${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, totalItems)} dari ${totalItems} tagihan`
+                : 'Tidak ada tagihan pemasok';
+
+            document.getElementById('pemasok-pagination').innerHTML =
+                buatHtmlPaginationSinta(pagePemasok, totalPages, 'gantiHalamanPemasok');
+
+            if (!pageData.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada tagihan pemasok pada filter ini.</td></tr>`;
+                return;
+            }
+
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            tbody.innerHTML = pageData.map(r => {
+                const adminLabel = r.admin_username ? ` - ${r.admin_username}` : ''; // <-- PINDAHKAN KE SINI
+                const isBelum = r.status === 'belum_lunas';
+                const isLewatTempo = isBelum && r.jatuh_tempo && r.jatuh_tempo < todayStr;
+                const badgeClass = isBelum ? (isLewatTempo ? 'badge-danger' : 'badge-warning') : 'badge-success';
+                const labelStatus = isBelum ? (isLewatTempo ? 'Jatuh Tempo' : 'Belum Lunas') : 'Lunas';
+
+                const aksiBtn = isBelum
+                    ? `<button type="button" class="btn btn-sm btn-primary font-weight-bold" onclick="bukaModalBayar(${r.id})">Catat Bayar</button>`
+                    : `<span class="text-success small"><i class="fas fa-check-circle mr-1"></i>Lunas</span>`;
+
+                return `
+                    <tr>
+                        <td class="font-weight-bold">BLJ-#${r.id}</td>
+                        <td class="font-weight-bold text-dark">${r.nama_pemasok || 'Pemasok Umum'}</td>
+                        <td>${formatTgl(r.tanggal)}${adminLabel}</td>
+                        <td class="${isLewatTempo ? 'text-danger font-weight-bold' : ''}">${r.jatuh_tempo ? formatTgl(r.jatuh_tempo) : '-'}</td>
+                        <td class="text-right font-weight-bold">${formatRp(r.total)}</td>
+                        <td><span class="badge badge-pill px-3 py-1 ${badgeClass}">${labelStatus}</span></td>
+                        <td class="text-center">${aksiBtn}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function bukaModalBayar(belanjaId) {
+            const item = listTagihanPemasok.find(b => b.id === belanjaId);
+            if (!item) return;
+
+            document.getElementById('pay-belanja-id').value = item.id;
+            document.getElementById('pay-nama-pemasok').textContent = item.nama_pemasok || `Belanja #${item.id}`;
+            document.getElementById('pay-nominal-tampil').textContent = formatRp(item.total);
+            document.getElementById('pay-tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('pay-jumlah').value = item.total;
+            document.getElementById('pay-catatan').value = '';
+            $('#modalBayarTagihan').modal('show');
+        }
+
+        async function prosesPelunasanPemasok(e) {
+            e.preventDefault();
+            const belanjaId = Number(document.getElementById('pay-belanja-id').value);
+            const tglBayar = document.getElementById('pay-tanggal').value;
+            const jumlah = Number(document.getElementById('pay-jumlah').value);
+            const metode = document.getElementById('pay-metode').value;
+            const catatan = document.getElementById('pay-catatan').value.trim();
+
+            const btn = document.getElementById('btn-simpan-bayar');
+            btn.disabled = true;
+
+            try {
+                await tpmSupabase.from('bill_payments').insert([{
+                    belanja_id: belanjaId,
+                    tanggal_bayar: tglBayar,
+                    jumlah_bayar: jumlah,
+                    metode_pembayaran: metode,
+                    catatan: catatan || null
+                }]);
+
+                const { error: errUpd } = await tpmSupabase
+                    .from('belanja')
+                    .update({ status: 'lunas' })
+                    .eq('id', belanjaId);
+
+                if (errUpd) throw errUpd;
+
+                $('#modalBayarTagihan').modal('hide');
+                await fetchTagihanPemasok();
+            } catch (err) {
+                alert('Gagal memproses pembayaran: ' + err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ==========================================
+        // 2. TAGIHAN & RIWAYAT PELANGGAN
+        // ==========================================
+        function isTransaksiLunas(row) {
+            return row.status === 'selesai' || row.status_pembayaran === 'lunas';
+        }
+
+        // Format rincian pesanan agar tampil mirip kasir.html (varian/ukuran/catatan + harga x qty)
+        function formatRincianItemKasir(d) {
+            const nama = d.barang?.nama_barang || d.nama_produk || 'Item';
+            const varianArr = [];
+
+            // Cek berbagai kemungkinan nama kolom penyajian/varian & ukuran gelas di detail_penjualan
+            const penyajian = d.penyajian || d.varian || d.suhu || d.opsi_penyajian;
+            const ukuran = d.ukuran_gelas || d.ukuran || d.size;
+
+            if (penyajian && penyajian !== '-' && String(penyajian).toLowerCase() !== 'default') {
+                varianArr.push(penyajian);
+            }
+            if (ukuran && ukuran !== '-' && String(ukuran).toLowerCase() !== 'default') {
+                varianArr.push(ukuran);
+            }
+            if (d.catatan && d.catatan !== '-') {
+                varianArr.push(d.catatan);
+            }
+            if (d.keterangan && d.keterangan !== '-') {
+                varianArr.push(d.keterangan);
+            }
+
+            const labelVarian = varianArr.length ? ` (${varianArr.join(' - ')})` : '';
+            const qty = Number(d.jumlah || 1);
+
+            return `
+                <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light" style="line-height: 1.3;">
+                    <span class="text-dark pr-2" style="font-size: 0.8rem;">
+                        <strong>${nama}</strong><span class="text-muted">${labelVarian}</span>
+                    </span>
+                    <span class="badge badge-light border text-dark font-weight-bold text-nowrap">${qty}x</span>
+                </div>`;
+        }
+
+        async function fetchTagihanPelanggan() {
+            const tbody = document.getElementById('tbody-tagihan-pelanggan');
+            const { data, error } = await tpmSupabase
+                .from('penjualan')
+                .select('*, detail_penjualan(*, barang(nama_barang))')
+                .order('tanggal', { ascending: false });
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Gagal memuat data pelanggan: ${error.message}</td></tr>`;
+                return;
+            }
+
+            listTagihanPelanggan = data || [];
+            selectedTrxIds.clear();
+
+            const belumLunas = listTagihanPelanggan.filter(r => !isTransaksiLunas(r));
+            totalPiutangSemua = belumLunas.reduce((s, r) => s + Number(r.total || 0), 0);
+            countPiutangSemua = belumLunas.length;
+
+            updateRingkasanTagihanTerpilih();
+            resetDanRenderPelanggan();
+        }
+
+        function togglePilihTransaksi(trxId, isChecked) {
+            if (isChecked) {
+                selectedTrxIds.add(Number(trxId));
+            } else {
+                selectedTrxIds.delete(Number(trxId));
+            }
+            updateRingkasanTagihanTerpilih();
+        }
+
+        function togglePilihSemua(masterCheckbox) {
+            const checkboxes = document.querySelectorAll('.cb-tagihan-pelanggan');
+            checkboxes.forEach(cb => {
+                cb.checked = masterCheckbox.checked;
+                const id = Number(cb.dataset.id);
+                if (masterCheckbox.checked) {
+                    selectedTrxIds.add(id);
+                } else {
+                    selectedTrxIds.delete(id);
+                }
+            });
+            updateRingkasanTagihanTerpilih();
+        }
+
+        function updateRingkasanTagihanTerpilih() {
+            const labelEl = document.getElementById('label-piutang-pelanggan');
+            const totalEl = document.getElementById('stat-piutang-pelanggan');
+            const countEl = document.getElementById('count-piutang-pelanggan');
+            const btnLunasi = document.getElementById('btn-lunasi-terpilih');
+            const spanJumlah = document.getElementById('jumlah-terpilih');
+
+            if (selectedTrxIds.size > 0) {
+                let totalDipilih = 0;
+                selectedTrxIds.forEach(id => {
+                    const trx = listTagihanPelanggan.find(r => r.id === id);
+                    if (trx && !isTransaksiLunas(trx)) {
+                        totalDipilih += Number(trx.total || 0);
+                    }
+                });
+
+                labelEl.textContent = 'TOTAL TAGIHAN DIPILIH (SIAP DILUNASI)';
+                totalEl.textContent = formatRp(totalDipilih);
+                countEl.textContent = `${selectedTrxIds.size} dipilih`;
+                btnLunasi.classList.remove('d-none');
+                spanJumlah.textContent = selectedTrxIds.size;
+            } else {
+                labelEl.textContent = 'TAGIHAN PELANGGAN BELUM LUNAS';
+                totalEl.textContent = formatRp(totalPiutangSemua);
+                countEl.textContent = `${countPiutangSemua} pesanan`;
+                btnLunasi.classList.add('d-none');
+            }
+        }
+
+        async function lunasiTerpilih() {
+            if (selectedTrxIds.size === 0) return;
+
+            const ids = Array.from(selectedTrxIds);
+            const totalDipilih = ids.reduce((sum, id) => {
+                const trx = listTagihanPelanggan.find(r => r.id === id);
+                return sum + (trx ? Number(trx.total || 0) : 0);
+            }, 0);
+
+            if (!confirm(`Lunasi ${ids.length} transaksi terpilih sekaligus?\nTotal: ${formatRp(totalDipilih)}`)) {
+                return;
+            }
+
+            const btn = document.getElementById('btn-lunasi-terpilih');
+            btn.disabled = true;
+
+            const { error } = await tpmSupabase
+                .from('penjualan')
+                .update({
+                    status: 'selesai',
+                    status_pembayaran: 'lunas',
+                    tanggal_lunas: new Date().toISOString()
+                })
+                .in('id', ids);
+
+            btn.disabled = false;
+
+            if (error) {
+                alert('Gagal melunasi transaksi terpilih: ' + error.message);
+                return;
+            }
+
+            selectedTrxIds.clear();
+            const masterCb = document.getElementById('check-all-belum-lunas');
+            if (masterCb) masterCb.checked = false;
+
+            await fetchTagihanPelanggan();
+            alert(`${ids.length} pesanan berhasil dilunasi (${formatRp(totalDipilih)}).`);
+        }
+
+        function resetDanRenderPelanggan() {
+            pagePelanggan = 1;
+            renderTagihanPelanggan();
+        }
+
+        function gantiHalamanPelanggan(page) {
+            pagePelanggan = page;
+            renderTagihanPelanggan();
+        }
+
+        function renderTagihanPelanggan() {
+            const tbody = document.getElementById('tbody-tagihan-pelanggan');
+            const statusFilter = document.getElementById('filter-status-pelanggan').value;
+            const tglFilter = document.getElementById('filter-tanggal-pelanggan').value;
+            const keywords = parseSearchKeywords(document.getElementById('search-input').value);
+            const todayStr = new Date().toISOString().split('T')[0];
+            // <-- HAPUS adminLabel dari sini
+
+            const hasil = listTagihanPelanggan.filter(row => {
+                const lunas = isTransaksiLunas(row);
+                const cocokStatus =
+                    statusFilter === 'all' ||
+                    (statusFilter === 'lunas' && lunas) ||
+                    (statusFilter === 'belum_lunas' && !lunas);
+
+                const cocokTgl = tglFilter === 'all' || (row.tanggal && row.tanggal.startsWith(todayStr));
+
+                const cocokCari = keywords.length === 0 || keywords.some(k =>
+                    (row.nama_pelanggan && row.nama_pelanggan.toLowerCase().includes(k)) ||
+                    (row.nomor_transaksi && row.nomor_transaksi.toLowerCase().includes(k))
+                );
+
+                return cocokStatus && cocokTgl && cocokCari;
+            });
+
+            const totalItems = hasil.length;
+            const totalPages = Math.max(Math.ceil(totalItems / ITEMS_PER_PAGE), 1);
+            pagePelanggan = Math.min(Math.max(pagePelanggan, 1), totalPages);
+
+            const startIdx = (pagePelanggan - 1) * ITEMS_PER_PAGE;
+            const pageData = hasil.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            document.getElementById('pelanggan-page-info').textContent = totalItems
+                ? `Menampilkan ${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, totalItems)} dari ${totalItems} pesanan`
+                : 'Tidak ada data pesanan pelanggan';
+
+            document.getElementById('pelanggan-pagination').innerHTML =
+                buatHtmlPaginationSinta(pagePelanggan, totalPages, 'gantiHalamanPelanggan');
+
+            const masterCb = document.getElementById('check-all-belum-lunas');
+            if (masterCb) masterCb.checked = false;
+
+            if (!pageData.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data pesanan pelanggan pada filter ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = pageData.map(row => {
+                const adminLabel = row.admin_username ? ` - ${row.admin_username}` : ''; // <-- PINDAHKAN KE SINI
+                const lunas = isTransaksiLunas(row);
+                const badgeClass = lunas ? 'badge-success' : 'badge-warning';
+                const labelStatus = lunas ? 'Lunas' : 'Belum Lunas';
+
+                const itemsHtml = (row.detail_penjualan || []).length
+                    ? row.detail_penjualan.map(formatRincianItemKasir).join('')
+                    : '<small class="text-muted">-</small>';
+
+                const waktuJam = row.tanggal
+                    ? new Date(row.tanggal).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                    : '';
+
+                const isChecked = selectedTrxIds.has(row.id);
+                const checkboxCell = !lunas
+                    ? `<input type="checkbox" class="cb-tagihan-pelanggan" data-id="${row.id}" ${isChecked ? 'checked' : ''} onchange="togglePilihTransaksi(${row.id}, this.checked)" />`
+                    : '';
+
+                return `
+                    <tr>
+                        <td class="text-center align-middle">${checkboxCell}</td>
+                        <td>
+                            <strong class="text-dark">${row.nomor_transaksi}</strong><br />
+                            <small class="text-muted">${formatTgl(row.tanggal)} ${waktuJam}${adminLabel}</small>
+                        </td>
+                        <td class="font-weight-bold text-dark">${row.nama_pelanggan || 'Umum'}</td>
+                        <td style="min-width: 240px; max-width: 320px;">${itemsHtml}</td>
+                        <td class="text-right font-weight-bold text-primary">${formatRp(row.total)}</td>
+                        <td>
+                            <span class="badge badge-pill px-2 py-1 ${badgeClass}">${labelStatus}</span>
+                            <small class="d-block text-muted text-uppercase mt-1">${row.metode_pembayaran || '-'}</small>
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn ${lunas ? 'btn-outline-secondary' : 'btn-success font-weight-bold'}"
+                                        title="${lunas ? 'Edit Status / Pembayaran' : 'Lunasi Tagihan'}"
+                                        onclick="bukaModalPelunasan(${row.id})">
+                                    <i class="fas ${lunas ? 'fa-edit' : 'fa-money-bill-wave'}"></i> ${lunas ? 'Edit' : 'Lunasi'}
+                                </button>
+                                ${!lunas ? `
+                                <button type="button" class="btn btn-info" title="Tambah / Edit Item di Kasir"
+                                        onclick="tambahItemDiKasir(${row.id})">
+                                    <i class="fas fa-plus"></i>
+                                </button>` : ''}
+                                <button type="button" class="btn btn-outline-danger" title="Batalkan & Hapus Pesanan"
+                                        onclick="hapusTransaksiPelanggan(${row.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function tambahItemDiKasir(trxId) {
+            window.location.href = `kasir.html?edit_trx_id=${encodeURIComponent(trxId)}`;
+        }
+
+        function bukaModalPelunasan(trxId) {
+            const trx = listTagihanPelanggan.find(r => r.id === trxId);
+            if (!trx) return;
+
+            document.getElementById('plg-trx-id').value = trx.id;
+            document.getElementById('plg-no-trx').textContent = trx.nomor_transaksi;
+            document.getElementById('plg-nama').value = trx.nama_pelanggan || 'Umum';
+            document.getElementById('plg-total-tampil').textContent = formatRp(trx.total);
+            document.getElementById('plg-metode').value = (trx.metode_pembayaran || 'cash').toLowerCase();
+            document.getElementById('plg-bayar').value = trx.total;
+            document.getElementById('plg-status').value = 'selesai';
+
+            onChangeMetodePelanggan();
+            $('#modalPelunasanPelanggan').modal('show');
+        }
+
+        function onChangeMetodePelanggan() {
+            const trxId = Number(document.getElementById('plg-trx-id').value);
+            const trx = listTagihanPelanggan.find(r => r.id === trxId);
+            const total = trx ? Number(trx.total) : 0;
+            const metode = document.getElementById('plg-metode').value;
+            const inputBayar = document.getElementById('plg-bayar');
+
+            if (metode === 'qris') {
+                inputBayar.value = total;
+                inputBayar.readOnly = true;
+            } else {
+                inputBayar.readOnly = false;
+            }
+            hitungKembalianPelanggan();
+        }
+
+        function hitungKembalianPelanggan() {
+            const trxId = Number(document.getElementById('plg-trx-id').value);
+            const trx = listTagihanPelanggan.find(r => r.id === trxId);
+            const total = trx ? Number(trx.total) : 0;
+            const bayar = Number(document.getElementById('plg-bayar').value) || 0;
+            const kembali = bayar - total;
+
+            const el = document.getElementById('plg-kembalian');
+            el.textContent = kembali >= 0 ? formatRp(kembali) : `Kurang ${formatRp(Math.abs(kembali))}`;
+            el.className = kembali >= 0 ? 'font-weight-bold text-success' : 'font-weight-bold text-danger';
+        }
+
+        async function simpanPelunasanPelanggan(e) {
+            e.preventDefault();
+            const trxId = Number(document.getElementById('plg-trx-id').value);
+            const trx = listTagihanPelanggan.find(r => r.id === trxId);
+            if (!trx) return;
+
+            const namaPelanggan = document.getElementById('plg-nama').value.trim() || 'Umum';
+            const metode = document.getElementById('plg-metode').value;
+            const statusBaru = document.getElementById('plg-status').value;
+            const bayar = Number(document.getElementById('plg-bayar').value) || 0;
+            const total = Number(trx.total) || 0;
+
+            if (statusBaru === 'selesai' && bayar < total) {
+                alert('Nominal uang diterima kurang dari total tagihan.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-simpan-plg');
+            btn.disabled = true;
+
+            const isLunas = statusBaru === 'selesai';
+            const { error } = await tpmSupabase
+                .from('penjualan')
+                .update({
+                    nama_pelanggan: namaPelanggan,
+                    metode_pembayaran: metode,
+                    status: statusBaru,
+                    status_pembayaran: isLunas ? 'lunas' : 'belum_lunas',
+                    tanggal_lunas: isLunas ? new Date().toISOString() : null
+                })
+                .eq('id', trxId);
+
+            btn.disabled = false;
+
+            if (error) {
+                alert('Gagal memperbarui status pesanan: ' + error.message);
+                return;
+            }
+
+            $('#modalPelunasanPelanggan').modal('hide');
+            await fetchTagihanPelanggan();
+
+            if (isLunas) {
+                const kembalian = Math.max(0, bayar - total);
+                alert(`Pesanan ${trx.nomor_transaksi} (${namaPelanggan}) LUNAS.\nTotal: ${formatRp(total)} | Kembalian: ${formatRp(kembalian)}`);
+            }
+        }
+
+        async function hapusTransaksiPelanggan(trxId) {
+            const trx = listTagihanPelanggan.find(r => r.id === trxId);
+            if (!trx) return;
+
+            if (!confirm(`Batalkan dan hapus pesanan ${trx.nomor_transaksi} (${trx.nama_pelanggan || 'Umum'})?\nStok barang akan otomatis dikembalikan.`)) {
+                return;
+            }
+
+            try {
+                for (const det of (trx.detail_penjualan || [])) {
+                    const { data: brgData } = await tpmSupabase.from('barang').select('stok').eq('id', det.barang_id).single();
+                    if (brgData) {
+                        const stokLama = Number(brgData.stok);
+                        const stokBaru = stokLama + Number(det.jumlah);
+                        await tpmSupabase.from('barang').update({ stok: stokBaru }).eq('id', det.barang_id);
+                        await tpmSupabase.from('stock_logs').insert([{
+                            item_id: det.barang_id,
+                            tipe_perubahan: 'penyesuaian',
+                            jumlah_perubahan: Number(det.jumlah),
+                            stok_sebelum: stokLama,
+                            stok_sesudah: stokBaru,
+                            keterangan: `Pembatalan transaksi ${trx.nomor_transaksi}`
+                        }]);
+                    }
+                }
+
+                await tpmSupabase.from('detail_penjualan').delete().eq('penjualan_id', trxId);
+                const { error: errDel } = await tpmSupabase.from('penjualan').delete().eq('id', trxId);
+                if (errDel) throw errDel;
+
+                await fetchTagihanPelanggan();
+            } catch (err) {
+                alert('Gagal menghapus transaksi: ' + err.message);
+            }
+        }
+
+        function resetDanRenderSemuaTab() {
+            resetDanRenderPemasok();
+            resetDanRenderPelanggan();
+        }
+
+        document.addEventListener('DOMContentLoaded', initTagihanPage);
+    </script>
+</body>
+</html>

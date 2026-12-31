@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Laporan Penjualan & Keuangan - Teras Putro Mapan</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="assets/sidebar.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+    <div id="tpm-header-slot"></div>
+    <div id="sidebar-overlay"></div>
+
+    <div class="d-flex" id="wrapper">
+        <aside id="sidebar-wrapper"></aside>
+
+        <main id="page-content-wrapper" class="w-100">
+            <div class="container-fluid p-3 p-md-4">
+
+                <!-- Header Halaman & Ekspor PDF / Excel -->
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h4 class="font-weight-bold text-dark mb-0" style="font-family: 'Oswald', sans-serif;">
+                            LAPORAN PENJUALAN & RINGKASAN KEUANGAN
+                        </h4>
+                        <small class="text-muted">Pemisahan omzet bersih usaha dengan total uang masuk (termasuk pokok top-up)</small>
+                    </div>
+                    <div class="d-flex flex-wrap tpm-action-group">
+                        <button type="button" class="btn btn-success btn-sm font-weight-bold" onclick="exportExcelLaporan()">
+                            <i class="fas fa-file-excel mr-1"></i> Ekspor Excel
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm font-weight-bold" onclick="exportPDFLaporan()">
+                            <i class="fas fa-file-pdf mr-1"></i> Ekspor PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Rentang Tanggal -->
+                <div class="card border-0 shadow-sm rounded-lg mb-3">
+                    <div class="card-body py-2">
+                        <div class="form-row align-items-end">
+                            <div class="col-sm-4 col-md-3 mb-2 mb-sm-0">
+                                <label class="small font-weight-bold text-muted mb-1">Dari Tanggal</label>
+                                <input type="date" id="filter-tgl-mulai" class="form-control form-control-sm" onchange="terapkanFilterLaporan()" />
+                            </div>
+                            <div class="col-sm-4 col-md-3 mb-2 mb-sm-0">
+                                <label class="small font-weight-bold text-muted mb-1">Sampai Tanggal</label>
+                                <input type="date" id="filter-tgl-akhir" class="form-control form-control-sm" onchange="terapkanFilterLaporan()" />
+                            </div>
+                            <div class="col-sm-4 col-md-3 mb-2 mb-sm-0">
+                                <label class="small font-weight-bold text-muted mb-1">Pengelompokan Rekap</label>
+                                <select id="filter-periode-grup" class="form-control form-control-sm" onchange="renderRekapPeriode()">
+                                    <option value="harian">Harian</option>
+                                    <option value="mingguan">Mingguan</option>
+                                    <option value="bulanan">Bulanan</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 text-md-right">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetFilterTanggal()">
+                                    <i class="fas fa-undo mr-1"></i> Semua Periode
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Keuangan (4 Kartu: Omzet Bersih, Total Uang Masuk, Belanja, Selisih) -->
+                <div class="row mb-4">
+                    <div class="col-xl-3 col-md-6 mb-2 mb-xl-0">
+                        <div class="laporan-summary-box p-3 shadow-sm h-100">
+                            <div class="small font-weight-bold text-muted">OMZET BERSIH PENJUALAN</div>
+                            <h5 id="sum-omzet-bersih" class="font-weight-bold text-primary mb-0">Rp 0</h5>
+                            <small id="sum-trx-count" class="text-muted">Produk + admin top-up (0 trx lunas)</small>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-2 mb-xl-0">
+                        <div class="laporan-summary-box p-3 shadow-sm h-100" style="border-left-color: #17a2b8;">
+                            <div class="small font-weight-bold text-muted">TOTAL UANG MASUK (KOTOR)</div>
+                            <h5 id="sum-uang-masuk" class="font-weight-bold text-info mb-0">Rp 0</h5>
+                            <small id="sum-pokok-topup" class="text-muted">Termasuk pokok top-up Rp 0</small>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 mb-2 mb-md-0">
+                        <div class="laporan-summary-box expense p-3 shadow-sm h-100">
+                            <div class="small font-weight-bold text-muted">PENGELUARAN BELANJA</div>
+                            <h5 id="sum-pengeluaran" class="font-weight-bold text-danger mb-0">Rp 0</h5>
+                            <small id="sum-belanja-count" class="text-muted">0 transaksi belanja</small>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="laporan-summary-box profit p-3 shadow-sm h-100">
+                            <div class="small font-weight-bold text-muted">SELISIH ARUS KAS BERSIH</div>
+                            <h5 id="sum-selisih" class="font-weight-bold text-success mb-0">Rp 0</h5>
+                            <small class="text-muted">Omzet bersih dikurangi belanja</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Rekap Periode & Riwayat Transaksi Detail -->
+                <ul class="nav nav-tabs tpm-nav-tabs mb-0" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-toggle="tab" href="#tab-rekap-periode" role="tab">
+                            <i class="fas fa-calendar-alt mr-1"></i> Rekapitulasi Periode
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-toggle="tab" href="#tab-riwayat-trx" role="tab">
+                            <i class="fas fa-list-ul mr-1"></i> Riwayat Transaksi Detail
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="tab-content card border-0 shadow-sm rounded-bottom">
+                    <!-- TAB 1: REKAP HARIAN / MINGGUAN / BULANAN -->
+                    <div class="tab-pane fade show active" id="tab-rekap-periode" role="tabpanel">
+                        <div class="table-responsive">
+                            <table id="tabel-rekap-export" class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th class="pl-4">Periode</th>
+                                        <th>Transaksi Lunas</th>
+                                        <th class="text-right">Omzet Bersih</th>
+                                        <th class="text-right pr-4">Total Uang Masuk</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="penjualan-tbody">
+                                    <tr><td colspan="4" class="text-center text-muted small py-4">Memuat laporan penjualan...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="penjualan-pagination-wrap" class="card-footer bg-white border-top d-flex flex-column flex-sm-row justify-content-between align-items-center py-2 d-none">
+                            <small id="penjualan-page-info" class="text-muted mb-2 mb-sm-0"></small>
+                            <nav aria-label="Navigasi halaman rekap penjualan">
+                                <ul id="penjualan-pagination" class="pagination pagination-sm mb-0"></ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: RIWAYAT TRANSAKSI DETAIL -->
+                    <div class="tab-pane fade" id="tab-riwayat-trx" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th class="pl-4">No. Transaksi</th>
+                                        <th>Pelanggan</th>
+                                        <th>Tanggal & Waktu</th>
+                                        <th>Metode & Status</th>
+                                        <th class="text-right">Omzet Bersih</th>
+                                        <th class="text-right pr-4">Total Tagihan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="riwayat-trx-tbody">
+                                    <tr><td colspan="6" class="text-center text-muted small py-4">Memuat riwayat transaksi...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="riwayat-pagination-wrap" class="card-footer bg-white border-top d-flex flex-column flex-sm-row justify-content-between align-items-center py-2 d-none">
+                            <small id="riwayat-page-info" class="text-muted mb-2 mb-sm-0"></small>
+                            <nav aria-label="Navigasi halaman riwayat transaksi">
+                                <ul id="riwayat-pagination" class="pagination pagination-sm mb-0"></ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Library Utama + SheetJS (Excel) & jsPDF (PDF) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+    <script src="assets/config.js"></script>
+    <script src="assets/layout.js"></script>
+
+    <script>
+        let rawTransaksi = [];
+        let rawBelanja = [];
+        let filteredTransaksi = [];
+        let rekapPeriodeAll = [];
+        let currentPage = 1;
+        let currentRiwayatPage = 1;
+        const ITEMS_PER_PAGE = 25;
+
+        function buatHtmlPaginationSinta(page, totalPages, fnName) {
+            if (totalPages <= 1) return '';
+            const maxVisible = 5;
+            let startPage = Math.max(1, page - Math.floor(maxVisible / 2));
+            let endPage = startPage + maxVisible - 1;
+
+            if (endPage > totalPages) {
+                endPage = totalPages;
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+
+            let html = `
+                <li class="page-item ${page === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="${page === 1 ? '' : `${fnName}(${page - 1})`}"><<</a>
+                </li>`;
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `
+                    <li class="page-item ${i === page ? 'active' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="${fnName}(${i})">${i}</a>
+                    </li>`;
+            }
+
+            html += `
+                <li class="page-item ${page === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="${page === totalPages ? '' : `${fnName}(${page + 1})`}">>></a>
+                </li>`;
+
+            return html;
+        }
+
+        function toTanggalWIB(timestampStr) {
+            if (!timestampStr) return '';
+            const d = new Date(timestampStr);
+            if (isNaN(d.getTime())) return String(timestampStr).split('T')[0];
+            return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+        }
+
+        function formatTanggalIndo(yyyyMmDd) {
+            const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const parts = String(yyyyMmDd).split('-');
+            if (parts.length !== 3) return yyyyMmDd;
+            return `${Number(parts[2])} ${bulan[Number(parts[1]) - 1]} ${parts[0]}`;
+        }
+
+        function hitungOmzetBersihTrx(trx) {
+            if (trx.omzet !== null && trx.omzet !== undefined) {
+                return Number(trx.omzet);
+            }
+            if (Array.isArray(trx.detail_penjualan) && trx.detail_penjualan.length > 0) {
+                return trx.detail_penjualan.reduce((s, d) => s + (Number(d.jumlah || 0) * Number(d.harga_satuan || 0)), 0);
+            }
+            return Number(trx.total || 0);
+        }
+
+        async function loadSeluruhDataLaporan() {
+            const [resPenjualan, resBelanja] = await Promise.all([
+                tpmSupabase
+                    .from('penjualan')
+                    .select('id, nomor_transaksi, nama_pelanggan, tanggal, total, omzet, metode_pembayaran, status, admin_username, detail_penjualan(jumlah, harga_satuan)')
+                    .order('tanggal', { ascending: false }),
+                tpmSupabase
+                    .from('belanja')
+                    .select('id, tanggal, total, status')
+                    .neq('status', 'batal')
+            ]);
+
+            if (resPenjualan.error) {
+                document.getElementById('penjualan-tbody').innerHTML =
+                    `<tr><td colspan="4" class="text-center text-danger small py-4">Gagal memuat data: ${resPenjualan.error.message}</td></tr>`;
+                return;
+            }
+
+            rawTransaksi = resPenjualan.data || [];
+            rawBelanja = resBelanja.data || [];
+            terapkanFilterLaporan();
+        }
+
+        function resetFilterTanggal() {
+            document.getElementById('filter-tgl-mulai').value = '';
+            document.getElementById('filter-tgl-akhir').value = '';
+            terapkanFilterLaporan();
+        }
+
+        function terapkanFilterLaporan() {
+            const tglMulai = document.getElementById('filter-tgl-mulai').value;
+            const tglAkhir = document.getElementById('filter-tgl-akhir').value;
+
+            filteredTransaksi = rawTransaksi.filter(trx => {
+                if (trx.status === 'batal' || trx.status === 'cancelled') return false;
+                const tglWIB = toTanggalWIB(trx.tanggal);
+                if (tglMulai && tglWIB < tglMulai) return false;
+                if (tglAkhir && tglWIB > tglAkhir) return false;
+                return true;
+            });
+
+            const filteredBelanja = rawBelanja.filter(blj => {
+                const tglWIB = toTanggalWIB(blj.tanggal);
+                if (tglMulai && tglWIB < tglMulai) return false;
+                if (tglAkhir && tglWIB > tglAkhir) return false;
+                return true;
+            });
+
+            const transaksiLunas = filteredTransaksi.filter(trx => trx.status === 'selesai');
+
+            const totalOmzetBersih = transaksiLunas.reduce((s, r) => s + hitungOmzetBersihTrx(r), 0);
+            const totalUangMasuk = transaksiLunas.reduce((s, r) => s + Number(r.total || 0), 0);
+            const totalPokokTopup = Math.max(0, totalUangMasuk - totalOmzetBersih);
+            const totalBelanja = filteredBelanja.reduce((s, r) => s + Number(r.total || 0), 0);
+            const selisihBersih = totalOmzetBersih - totalBelanja;
+
+            document.getElementById('sum-omzet-bersih').textContent = formatRp(totalOmzetBersih);
+            document.getElementById('sum-trx-count').textContent = `${transaksiLunas.length} transaksi lunas`;
+
+            document.getElementById('sum-uang-masuk').textContent = formatRp(totalUangMasuk);
+            document.getElementById('sum-pokok-topup').textContent = `Termasuk pokok top-up ${formatRp(totalPokokTopup)}`;
+
+            document.getElementById('sum-pengeluaran').textContent = formatRp(totalBelanja);
+            document.getElementById('sum-belanja-count').textContent = `${filteredBelanja.length} transaksi belanja`;
+
+            const selisihEl = document.getElementById('sum-selisih');
+            selisihEl.textContent = formatRp(selisihBersih);
+            selisihEl.className = selisihBersih >= 0 ? 'font-weight-bold text-success mb-0' : 'font-weight-bold text-danger mb-0';
+
+            renderRekapPeriode();
+            renderRiwayatTransaksiDetail(1);
+        }
+
+        function renderRekapPeriode() {
+            const mode = document.getElementById('filter-periode-grup').value;
+            const mapGrup = {};
+            const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+            const transaksiLunas = filteredTransaksi.filter(trx => trx.status === 'selesai');
+
+            transaksiLunas.forEach(trx => {
+                const tglStr = toTanggalWIB(trx.tanggal);
+                const [y, m, d] = tglStr.split('-').map(Number);
+                let key = tglStr;
+                let label = formatTanggalIndo(tglStr);
+
+                if (mode === 'mingguan') {
+                    const dt = new Date(y, m - 1, d);
+                    const day = dt.getDay();
+                    const diff = dt.getDate() - day + (day === 0 ? -6 : 1);
+                    const senin = new Date(y, m - 1, diff);
+                    const minggu = new Date(senin.getFullYear(), senin.getMonth(), senin.getDate() + 6);
+                    key = senin.toISOString().split('T')[0];
+                    label = `Minggu (${senin.getDate()}/${senin.getMonth() + 1} - ${minggu.getDate()}/${minggu.getMonth() + 1}/${minggu.getFullYear()})`;
+                } else if (mode === 'bulanan') {
+                    key = `${y}-${String(m).padStart(2, '0')}`;
+                    label = `${namaBulan[m - 1]} ${y}`;
+                }
+
+                if (!mapGrup[key]) {
+                    mapGrup[key] = {
+                        key,
+                        label,
+                        jumlah_transaksi: 0,
+                        omzet_bersih: 0,
+                        uang_masuk: 0
+                    };
+                }
+                mapGrup[key].jumlah_transaksi += 1;
+                mapGrup[key].omzet_bersih += hitungOmzetBersihTrx(trx);
+                mapGrup[key].uang_masuk += Number(trx.total || 0);
+            });
+
+            rekapPeriodeAll = Object.values(mapGrup).sort((a, b) => b.key.localeCompare(a.key));
+            renderPenjualanPage(1);
+        }
+
+        function renderPenjualanPage(page) {
+            const tbody = document.getElementById('penjualan-tbody');
+            const wrap = document.getElementById('penjualan-pagination-wrap');
+            const infoEl = document.getElementById('penjualan-page-info');
+            const pagEl = document.getElementById('penjualan-pagination');
+            const totalItems = rekapPeriodeAll.length;
+
+            if (!totalItems) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted small py-4">Tidak ada transaksi lunas pada rentang tanggal ini.</td></tr>`;
+                wrap.classList.add('d-none');
+                return;
+            }
+
+            const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+            currentPage = Math.min(Math.max(page, 1), totalPages);
+            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIdx = Math.min(startIdx + ITEMS_PER_PAGE, totalItems);
+            const sliceData = rekapPeriodeAll.slice(startIdx, endIdx);
+
+            tbody.innerHTML = sliceData.map(row => `
+                <tr>
+                    <td class="font-weight-bold text-dark small pl-4 align-middle">${row.label}</td>
+                    <td class="text-secondary small align-middle">${row.jumlah_transaksi} transaksi</td>
+                    <td class="font-weight-bold text-primary small text-right align-middle">${formatRp(row.omzet_bersih)}</td>
+                    <td class="font-weight-bold text-info small text-right pr-4 align-middle">${formatRp(row.uang_masuk)}</td>
+                </tr>`).join('');
+
+            wrap.classList.remove('d-none');
+            infoEl.innerHTML = `Menampilkan <strong>${startIdx + 1}–${endIdx}</strong> dari <strong>${totalItems}</strong> periode`;
+            pagEl.innerHTML = buatHtmlPaginationSinta(currentPage, totalPages, 'renderPenjualanPage');
+        }
+
+        function renderRiwayatTransaksiDetail(page = 1) {
+            const tbody = document.getElementById('riwayat-trx-tbody');
+            const wrap = document.getElementById('riwayat-pagination-wrap');
+            const infoEl = document.getElementById('riwayat-page-info');
+            const pagEl = document.getElementById('riwayat-pagination');
+            const totalItems = filteredTransaksi.length;
+
+            if (!totalItems) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted small py-4">Belum ada transaksi.</td></tr>`;
+                wrap.classList.add('d-none');
+                return;
+            }
+
+            const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+            currentRiwayatPage = Math.min(Math.max(page, 1), totalPages);
+            const startIdx = (currentRiwayatPage - 1) * ITEMS_PER_PAGE;
+            const endIdx = Math.min(startIdx + ITEMS_PER_PAGE, totalItems);
+            const slice = filteredTransaksi.slice(startIdx, endIdx);
+
+            tbody.innerHTML = slice.map(trx => {
+                const omzetBersih = hitungOmzetBersihTrx(trx);
+                const totalTagihan = Number(trx.total || 0);
+                const isLunas = trx.status === 'selesai';
+                const badgeClass = isLunas ? 'badge-success' : 'badge-warning';
+                const statusLabel = isLunas ? 'Lunas' : 'Pending';
+
+                const adminLabel = trx.admin_username ? ` - ${trx.admin_username}` : '';
+                return `
+                    <tr>
+                        <td class="font-weight-bold small pl-4">${trx.nomor_transaksi}</td>
+                        <td class="small text-dark">${trx.nama_pelanggan || 'Umum'}</td>
+                        <td class="small">${new Date(trx.tanggal).toLocaleString('id-ID')}${adminLabel}</td>
+                        <td class="small">
+                            <span class="text-uppercase font-weight-bold">${trx.metode_pembayaran || 'cash'}</span>
+                            <span class="badge badge-pill ${badgeClass} ml-1">${statusLabel}</span>
+                        </td>
+                        <td class="text-right font-weight-bold text-primary small">${formatRp(omzetBersih)}</td>
+                        <td class="text-right font-weight-bold text-info small pr-4">${formatRp(totalTagihan)}</td>
+                    </tr>`;
+            }).join('');
+
+            wrap.classList.remove('d-none');
+            infoEl.innerHTML = `Menampilkan <strong>${startIdx + 1}–${endIdx}</strong> dari <strong>${totalItems}</strong> transaksi`;
+            pagEl.innerHTML = buatHtmlPaginationSinta(currentRiwayatPage, totalPages, 'renderRiwayatTransaksiDetail');
+        }
+
+        function exportExcelLaporan() {
+            if (!rekapPeriodeAll.length) {
+                alert('Tidak ada data untuk diekspor.');
+                return;
+            }
+            const rowsExcel = rekapPeriodeAll.map(r => ({
+                'Periode': r.label,
+                'Transaksi Lunas': r.jumlah_transaksi,
+                'Omzet Bersih (Rp)': r.omzet_bersih,
+                'Total Uang Masuk (Rp)': r.uang_masuk,
+                'Pokok Top-Up (Rp)': Math.max(0, r.uang_masuk - r.omzet_bersih)
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(rowsExcel);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Laporan Penjualan');
+            XLSX.writeFile(wb, `Laporan_Penjualan_TPMKopi_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function exportPDFLaporan() {
+            if (!rekapPeriodeAll.length) {
+                alert('Tidak ada data untuk diekspor.');
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(14);
+            doc.text('TERAS PUTRO MAPAN (TPMKopi)', 14, 16);
+            doc.setFontSize(10);
+            doc.text('Laporan Rekapitulasi Penjualan & Arus Kas Operasional', 14, 22);
+            doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 28);
+
+            const bodyData = rekapPeriodeAll.map(r => [
+                r.label,
+                `${r.jumlah_transaksi} trx`,
+                formatRp(r.omzet_bersih),
+                formatRp(r.uang_masuk)
+            ]);
+
+            doc.autoTable({
+                startY: 34,
+                head: [['Periode', 'Transaksi Lunas', 'Omzet Bersih', 'Total Uang Masuk']],
+                body: bodyData,
+                theme: 'grid',
+                headStyles: { fillColor: [0, 123, 255] }
+            });
+
+            doc.save(`Laporan_Penjualan_TPMKopi_${new Date().toISOString().split('T')[0]}.pdf`);
+        }
+
+        document.addEventListener('DOMContentLoaded', loadSeluruhDataLaporan);
+    </script>
+</body>
+</html>
